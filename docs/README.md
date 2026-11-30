@@ -39,3 +39,45 @@ Os arquivos foram agrupados por tema para facilitar a leitura e manutenção. Ar
 - Nenhum desses arquivos é consultado pelo código-fonte da aplicação (`src/`, `server.cjs`, `generator.cjs`, `vite.config.ts`). São arquivos de documentação e negócio apenas.
 - A rota `/plano.md` permanece bloqueada no servidor (guardrail existente em `server.cjs`); a mudança de local físico não afeta essa regra.
 - Para adicionar um novo documento deste tipo, coloque-o neste diretório `docs/` e atualize este `README.md` se fizer sentido agrupá-lo.
+
+---
+
+## 🚀 Fluxo de Build e Deploy (Render)
+
+### Arquitetura do catálogo
+
+O catálogo do cliente é gerado a partir do Supabase via `generator.cjs` e salvo em `catalog-public.json`. Este arquivo é **embutido no bundle do Vite** durante o `vite build` e servido ao cliente estaticamente.
+
+### Fluxo de atualização do catálogo
+
+1. Lojista cadastra/edita produtos no painel (`/lojista`) — dados vão para o Supabase
+2. Lojista clica em **🚀 Publicar** — dispara `POST /api/regenerate`, que roda `generator.cjs` no servidor do Render
+3. O novo `catalog-public.json` é gerado com os produtos atualizados (ativos, `visible_to_client=true`, `price>0`, `highlights`/`tags` não vazios)
+4. O lojista deve **commitar e fazer push** do `catalog-public.json` atualizado para o GitHub
+5. O Render faz **auto-deploy** (`autoDeploy: true` no `render.yaml`) e incorpora o novo JSON no bundle do cliente
+6. O cliente acessa o app e **atualiza a página** para ver os produtos novos
+
+### Build no Render (`render.yaml`)
+
+- `buildCommand`: `npm ci && npm run build`
+- O `prebuild` (`node generator.cjs`) foi **removido** do `package.json` para evitar erro de "Supabase indisponível" durante o build no Render
+- O `catalog-public.json` deve ser atualizado **antes** do push, localmente ou via endpoint `/api/regenerate`
+- Deploy automático a cada push na branch `master`
+
+### Variáveis de ambiente obrigatórias (painel do Render → Settings → Environment)
+
+| Variável | Obrigatório em Build time? | Descrição |
+|----------|---------------------------|-----------|
+| `SUPABASE_URL` | ❌ Não mais (prebuild removido) | URL do projeto Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | ❌ Não mais (prebuild removido) | Service role key do Supabase |
+| `LOJISTA_USER` | Não | Usuário login painel lojista |
+| `LOJISTA_PASS` | Não | Senha login painel lojista |
+| `SESSION_SECRET` | Não | Segredo da sessão |
+
+---
+
+## ⚠️ Observações
+
+- Nenhum desses arquivos é consultado pelo código-fonte da aplicação (`src/`, `server.cjs`, `generator.cjs`, `vite.config.ts`). São arquivos de documentação e negócio apenas.
+- A rota `/plano.md` permanece bloqueada no servidor (guardrail existente em `server.cjs`); a mudança de local físico não afeta essa regra.
+- Para adicionar um novo documento deste tipo, coloque-o neste diretório `docs/` e atualize este `README.md` se fizer sentido agrupá-lo.
