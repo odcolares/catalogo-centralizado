@@ -181,6 +181,34 @@
           ],
           "image": "images/d20.jpg",
           "enabled": true
+        },
+        {
+          "id": "2d01849c-185c-4fe1-b3d9-8e333a0b0497",
+          "code": "Cod_001",
+          "name": "Teste_001",
+          "price": 60,
+          "price_max": 65,
+          "highlights": [],
+          "tags": [
+            "#Teste001"
+          ],
+          "image": "https://images.tcdn.com.br/img/img_prod/1122233/produto_teste_nao_comprar_51_1_2e10ccacb56b37e64bdc18426ac3792c.png",
+          "enabled": false
+        },
+        {
+          "id": "be1427d9-4e62-4eff-bb04-f44bd8bedd14",
+          "code": "Cod001",
+          "name": "Prod001",
+          "price": 60,
+          "price_max": 65,
+          "highlights": [
+            "Dest001"
+          ],
+          "tags": [
+            "#teste001"
+          ],
+          "image": "https://down-br.img.susercontent.com/file/sg-11134201-7ren7-m2jl4wnb7j23f0",
+          "enabled": true
         }
       ]
     },
@@ -463,6 +491,21 @@
             "intermediario"
           ],
           "enabled": false
+        },
+        {
+          "id": "138b9ef6-0f50-4a34-aee2-69293e494ed5",
+          "code": "Cod002",
+          "name": "Teste002",
+          "price": 40,
+          "price_max": 45,
+          "highlights": [
+            "Dest002"
+          ],
+          "tags": [
+            "#teste002"
+          ],
+          "image": "https://down-br.img.susercontent.com/file/sg-11134201-7ren7-m2jl4wnb7j23f0",
+          "enabled": true
         }
       ]
     },
@@ -1477,6 +1520,19 @@
             "mais-vendido"
           ],
           "enabled": false
+        },
+        {
+          "id": "9f4c28b6-aff9-443d-a0ad-6080e577f375",
+          "code": "TESTE-003",
+          "name": "Teste Produto Browser",
+          "price": 60,
+          "price_max": 65,
+          "highlights": [],
+          "tags": [
+            "#teste"
+          ],
+          "image": "https://lojapapelex.vtexassets.com/arquivos/ids/247850/img-produto-teste--1-.png?v=638442279283370000",
+          "enabled": false
         }
       ]
     },
@@ -1720,23 +1776,6 @@
           "enabled": false
         },
         {
-          "id": "adap-tc-hdmi",
-          "code": "C73 AU-578",
-          "name": "Adaptador Tipo-C para HDMI 4K + USB 3.0",
-          "price": 49.9,
-          "highlights": [
-            "MacBook Air/Pro",
-            "Saída 4K",
-            "USB 3.0"
-          ],
-          "tags": [
-            "intermediario",
-            "adaptador",
-            "type-c"
-          ],
-          "enabled": false
-        },
-        {
           "id": "otg-light-sd",
           "code": "C47 PEI-CT09",
           "name": "Adaptador OTG Lightning para Micro SD",
@@ -1750,6 +1789,23 @@
             "entrada",
             "otg",
             "adaptador"
+          ],
+          "enabled": true
+        },
+        {
+          "id": "adap-tc-hdmi",
+          "code": "C73 AU-578",
+          "name": "Adaptador Tipo-C para HDMI 4K + USB 3.0",
+          "price": 49.9,
+          "highlights": [
+            "MacBook Air/Pro",
+            "Saída 4K",
+            "USB 3.0"
+          ],
+          "tags": [
+            "intermediario",
+            "adaptador",
+            "type-c"
           ],
           "enabled": true
         },
@@ -1774,26 +1830,6 @@
           "enabled": true
         },
         {
-          "id": "hub-c-8em1",
-          "code": "C29 HUB 8IN1",
-          "name": "Adaptador Hub USB Tipo-C 8 em 1",
-          "price": 89.9,
-          "price_max": 119,
-          "highlights": [
-            "HDMI 4K",
-            "RJ45",
-            "USB 3.0",
-            "SD/TF",
-            "PD"
-          ],
-          "tags": [
-            "intermediario",
-            "hub",
-            "type-c"
-          ],
-          "enabled": true
-        },
-        {
           "id": "hub-c-6em1",
           "code": "C134 BM-8642",
           "name": "Hub USB 3.0 Tipo-C 6 em 1 (RJ45 + HDMI)",
@@ -1811,6 +1847,26 @@
             "mais-vendido"
           ],
           "image": "images/hub-c-6em1.jpg",
+          "enabled": true
+        },
+        {
+          "id": "hub-c-8em1",
+          "code": "C29 HUB 8IN1",
+          "name": "Adaptador Hub USB Tipo-C 8 em 1",
+          "price": 89.9,
+          "price_max": 119,
+          "highlights": [
+            "HDMI 4K",
+            "RJ45",
+            "USB 3.0",
+            "SD/TF",
+            "PD"
+          ],
+          "tags": [
+            "intermediario",
+            "hub",
+            "type-c"
+          ],
           "enabled": true
         }
       ]

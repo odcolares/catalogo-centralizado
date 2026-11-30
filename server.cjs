@@ -677,7 +677,7 @@ app.get('/api/markdown', (req, res) => {
 
 const { execSync } = require('child_process');
 
-app.post('/api/regenerate', async (req, res) => {
+app.post('/api/regenerate', requireAuth, async (req, res) => {
   try {
     const result = await runGenerator();
     // Rebuild do bundle para que a página cliente reflita as alterações do lojista
@@ -774,10 +774,49 @@ app.get('/api/admin/products/:id', requireAuth, async (req, res) => {
 app.post('/api/admin/products', requireAuth, async (req, res) => {
   try {
     if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
-    const product = { ...req.body, updated_by: req.sessionUser };
+    const body = { ...req.body };
+    // Gera ID se não fornecido
+    if (!body.id) {
+      body.id = `prod-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+    // Define defaults
+    if (!body.status) body.status = 'active';
+    if (body.visible_to_client === undefined) body.visible_to_client = true;
+    if (!body.highlights) body.highlights = [];
+    if (!body.tags) body.tags = [];
+    if (body.cost === undefined) body.cost = 0;
+    if (body.price === undefined) body.price = 0;
+    if (body.qty_on_hand === undefined) body.qty_on_hand = 0;
+    // Verifica se código já existe
+    if (body.code) {
+      const { data: existing } = await supabase
+        .from('products')
+        .select('code')
+        .eq('code', body.code)
+        .single();
+      if (existing) {
+        return res.status(409).json({ error: 'Já existe um produto com este código. Use um código diferente.' });
+      }
+    }
+    // Validação: produtos ativos+visíveis precisam de price>0, highlights e tags preenchidos
+    const isPublishable = body.status === 'active' && body.visible_to_client !== false;
+    if (isPublishable) {
+      const missing = [];
+      if (typeof body.price !== 'number' || body.price <= 0) missing.push('price > 0');
+      if (!Array.isArray(body.highlights) || body.highlights.length === 0) missing.push('highlights não vazio');
+      if (!Array.isArray(body.tags) || body.tags.length === 0) missing.push('tags não vazio');
+      if (missing.length > 0) {
+        // Salva como rascunho não publicável até que os campos sejam preenchidos
+        body.status = 'draft';
+        body.visible_to_client = false;
+        console.log('[Admin] POST product: product marked as draft due to missing fields:', missing);
+      }
+    }
+    const product = { ...body, updated_by: req.sessionUser, updated_at: new Date().toISOString() };
     const { data, error } = await supabase.from('products').insert([product]).select().single();
     if (error) throw error;
-    return res.status(201).json(data);
+    const warning = isPublishable ? '' : ' (salvo como rascanho — preencha price>0, highlights e tags para publicar)';
+    return res.status(201).json({ ...data, draftWarning: missing.length > 0 ? 'Salvo como rascanho. Preencha price>0, highlights e tags para publicar.' : undefined });
   } catch (err) {
     console.error('[Admin] POST product:', err.message);
     return res.status(500).json({ error: err.message });
@@ -789,10 +828,25 @@ app.put('/api/admin/products/:id', requireAuth, async (req, res) => {
   try {
     if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
     const updates = { ...req.body, updated_by: req.sessionUser, updated_at: new Date().toISOString() };
+    // Validação: produtos ativos+visíveis precisam de price>0, highlights e tags preenchidos
+    const publishableFields = updates.status === 'active' && updates.visible_to_client !== false;
+    if (publishableFields) {
+      const missing = [];
+      if (typeof updates.price !== 'number' || updates.price <= 0) missing.push('price > 0');
+      if (!Array.isArray(updates.highlights) || updates.highlights.length === 0) missing.push('highlights não vazio');
+      if (!Array.isArray(updates.tags) || updates.tags.length === 0) missing.push('tags não vazio');
+      if (missing.length > 0) {
+        // Reverte para rascunho se os campos passaram a ser obrigatórios para publicação
+        updates.status = 'draft';
+        updates.visible_to_client = false;
+        console.log('[Admin] PUT product: product marked as draft due to missing fields:', missing);
+      }
+    }
     const { data, error } = await supabase.from('products').update(updates).eq('id', req.params.id).select().single();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Produto não encontrado' });
-    return res.json(data);
+    const warning = publishableFields && missing.length > 0 ? ' (agora salvo como rascanho — preencha price>0, highlights e tags para publicar)' : '';
+    return res.json({ ...data, draftWarning: missing.length > 0 ? 'Salvo como rascanho. Preencha price>0, highlights e tags para publicar.' : undefined });
   } catch (err) {
     console.error('[Admin] PUT product:', err.message);
     return res.status(500).json({ error: err.message });
@@ -880,6 +934,30 @@ app.post('/api/admin/sync-whatsapp', requireAuth, async (req, res) => {
   return res.json({ ok: true, message: 'Sync enfileirado (Fase 5 — em desenvolvimento)', url, category_id });
 });
 
+// GET /api/catalog-public — catálogo público gerado (sem custo)
+app.get('/api/catalog-public', async (req, res) => {
+  try {
+    const filePath = path.join(ROOT, 'catalog-public.json');
+    if (fs.existsSync(filePath)) {
+      const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      return res.json(data);
+    }
+    // Fallback: gera na hora se não existir (útil em desenvolvimento)
+    try {
+      const { main: runGenerator } = require('./generator.cjs');
+      const result = await runGenerator();
+      const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      return res.json(data);
+    } catch (genErr) {
+      console.error('[API] Erro ao gerar catálogo público:', genErr.message);
+      return res.status(503).json({ error: 'Catálogo não disponível' });
+    }
+  } catch (err) {
+    console.error('[API] Erro ao servir catálogo público:', err.message);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 // GET /api/catalog — leitura pública (cliente) do Supabase
 app.get('/api/catalog', async (req, res) => {
   try {
@@ -910,14 +988,10 @@ app.get('/api/catalog', async (req, res) => {
     if (fs.existsSync(jsonFile)) return res.sendFile(jsonFile);
     res.status(404).json({ error: 'Catalog data not found' });
   } catch (err) {
-    console.error('[Catalog] GET:', err.message);
-    // Fallback
-    const jsonFile = path.join(OUT_DIR, 'catalog-api.json');
-    if (fs.existsSync(jsonFile)) return res.sendFile(jsonFile);
-    res.status(500).json({ error: err.message });
+    console.error('[API] Erro ao servir catalog:', err.message);
+    return res.status(500).json({ error: err.message });
   }
 });
-
 // ── Startup ──
 if (!fs.existsSync(path.join(OUT_DIR, 'catalogo-digital.html'))) {
   try {

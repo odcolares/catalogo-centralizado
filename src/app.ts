@@ -92,6 +92,8 @@ let productModalData: any = {};
 // Info Modals (Entrega, Garantia, Pagamento)
 let infoModalOpen: 'entrega' | 'garantia' | 'pagamento' | null = null;
 let publishConfirmOpen = false;
+let productToggleConfirm: { id: string; isActive: boolean; name: string } | null = null;
+let clearCartConfirmOpen = false;
 
 // DataTable (Vitrine lojista)
 let catalogDtSortCol: string = 'name';
@@ -326,6 +328,139 @@ function renderPublishConfirmModal(): string {
               class="flex-1 sm:flex-none px-4 py-2.5 text-sm font-bold text-white bg-amber-500 hover:bg-amber-600 rounded-lg transition-colors shadow-sm"
             >
               Publicar agora
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openProductToggleConfirm(id: string, isActive: boolean, name: string): void {
+  productToggleConfirm = { id, isActive, name };
+  renderApp();
+}
+
+function closeProductToggleConfirm(): void {
+  productToggleConfirm = null;
+  renderApp();
+}
+
+function renderProductToggleConfirmModal(): string {
+  if (!productToggleConfirm) return '';
+  const { id, isActive, name } = productToggleConfirm;
+  const actionLabel = isActive ? 'Desativar' : 'Reativar';
+  const actionColor = isActive ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700';
+  const icon = isActive ? '⏸️' : '▶️';
+  const title = isActive ? 'Desativar produto' : 'Reativar produto';
+  const subtitle = isActive ? 'Remover da vitrine ativa' : 'Voltar à vitrine ativa';
+  const body = isActive
+    ? `Desativar "${name}"? O produto deixará de aparecer para clientes, mas permanecerá no catálogo para reativação.`
+    : `Reativar "${name}"? O produto voltará a aparecer na vitrine para os clientes.`;
+
+  return `
+    <div
+      class="info-modal-overlay fixed inset-0 bg-black/40 z-50 backdrop-blur-sm animate-info-fade-in"
+      data-close-product-toggle-confirm
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="product-toggle-confirm-title"
+    >
+      <div class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md mx-4 z-51">
+        <div class="bg-white rounded-2xl shadow-2xl overflow-hidden border border-zinc-100 animate-info-slide-up">
+          <!-- Header -->
+          <div class="flex items-center gap-3 px-5 py-4 border-b border-zinc-100 bg-gradient-to-r from-zinc-50 to-white">
+            <div class="flex items-center justify-center w-11 h-11 rounded-xl ${isActive ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'} shadow-sm">
+              <span class="text-xl">${icon}</span>
+            </div>
+            <div>
+              <h3 id="product-toggle-confirm-title" class="text-lg font-bold text-zinc-900">${title}</h3>
+              <p class="text-xs text-zinc-500 font-medium">${subtitle}</p>
+            </div>
+          </div>
+
+          <!-- Content -->
+          <div class="p-5">
+            <p class="text-zinc-700 text-sm leading-relaxed">${body}</p>
+          </div>
+
+          <!-- Footer Actions -->
+          <div class="px-5 py-4 border-t border-zinc-100 bg-zinc-50/50 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              data-close-product-toggle-confirm
+              class="flex-1 sm:flex-none px-4 py-2.5 text-sm font-semibold text-zinc-600 hover:text-zinc-900 transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              data-product-toggle-confirm
+              data-product-toggle-id="${id}"
+              class="flex-1 sm:flex-none px-4 py-2.5 text-sm font-bold text-white ${actionColor} rounded-lg transition-colors shadow-sm"
+            >
+              ${actionLabel}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openClearCartConfirm(): void {
+  clearCartConfirmOpen = true;
+  renderApp();
+}
+
+function closeClearCartConfirm(): void {
+  clearCartConfirmOpen = false;
+  renderApp();
+}
+
+function renderClearCartConfirmModal(): string {
+  if (!clearCartConfirmOpen) return '';
+  return `
+    <div
+      class="info-modal-overlay fixed inset-0 bg-black/40 z-50 backdrop-blur-sm animate-info-fade-in"
+      data-close-clear-cart-confirm
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="clear-cart-confirm-title"
+    >
+      <div class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md mx-4 z-51">
+        <div class="bg-white rounded-2xl shadow-2xl overflow-hidden border border-zinc-100 animate-info-slide-up">
+          <!-- Header -->
+          <div class="flex items-center gap-3 px-5 py-4 border-b border-zinc-100 bg-gradient-to-r from-zinc-50 to-white">
+            <div class="flex items-center justify-center w-11 h-11 rounded-xl bg-red-50 text-red-600 shadow-sm">
+              <span class="text-xl">🗑️</span>
+            </div>
+            <div>
+              <h3 id="clear-cart-confirm-title" class="text-lg font-bold text-zinc-900">Esvaziar carrinho</h3>
+              <p class="text-xs text-zinc-500 font-medium">Remover todos os itens</p>
+            </div>
+          </div>
+
+          <!-- Content -->
+          <div class="p-5">
+            <p class="text-zinc-700 text-sm leading-relaxed">Esvaziar o carrinho? Os itens serão removidos.</p>
+          </div>
+
+          <!-- Footer Actions -->
+          <div class="px-5 py-4 border-t border-zinc-100 bg-zinc-50/50 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              data-close-clear-cart-confirm
+              class="flex-1 sm:flex-none px-4 py-2.5 text-sm font-semibold text-zinc-600 hover:text-zinc-900 transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              data-clear-cart-confirm
+              class="flex-1 sm:flex-none px-4 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors shadow-sm"
+            >
+              Esvaziar
             </button>
           </div>
         </div>
@@ -828,6 +963,12 @@ function renderApp() {
 
     <!-- Publish Confirm Modal -->
     ${renderPublishConfirmModal()}
+
+    <!-- Product Toggle Confirm Modal -->
+    ${renderProductToggleConfirmModal()}
+
+    <!-- Clear Cart Confirm Modal -->
+    ${renderClearCartConfirmModal()}
     <!-- Product Modal -->
     ${renderProductModal()}
 
@@ -840,7 +981,7 @@ function renderApp() {
   const nextDetailBody = document.getElementById('product-detail-body');
   if (nextDetailBody) nextDetailBody.scrollTop = detailScroll;
 
-  document.body.style.overflow = cartOpen || detailOpen || infoModalOpen || publishConfirmOpen ? 'hidden' : '';
+  document.body.style.overflow = cartOpen || detailOpen || infoModalOpen || publishConfirmOpen || productToggleConfirm || clearCartConfirmOpen ? 'hidden' : '';
 
   attachEventListeners();
 }
@@ -2512,9 +2653,9 @@ function attachEventListeners() {
     });
   });
 
-  // Soft delete (Desativar) via API
+  // Soft delete (Desativar) via API — agora com modal padrão do projeto
   document.querySelectorAll<HTMLButtonElement>('[data-dt-toggle]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', () => {
       const id = btn.dataset.dtToggle || '';
       if (!id) return;
       let product = null;
@@ -2524,24 +2665,7 @@ function attachEventListeners() {
       }
       if (!product) return;
       const isActive = product.enabled !== false;
-      try {
-        if (!window.confirm(isActive ? 'Desativar este produto?' : 'Reativar este produto?')) return;
-        const res = await fetch(`/api/admin/products/${id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: isActive ? 'discontinued' : 'active' }),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        // Update in-memory catalog (toggle)
-        for (const cat of catalog.categories) {
-          const idx = cat.products.findIndex((p) => p.id === id);
-          if (idx >= 0) { cat.products[idx].enabled = !isActive; break; }
-        }
-        showToast(isActive ? 'Produto desativado com sucesso.' : 'Produto reativado com sucesso.');
-        renderApp();
-      } catch (err) {
-        showToast(`Falha ao ${isActive ? 'desativar' : 'reativar'} produto.`);
-      }
+      openProductToggleConfirm(id, isActive, product.name);
     });
   });
 
@@ -3010,6 +3134,59 @@ function attachEventListeners() {
     el.addEventListener('click', closePublishConfirm);
   });
 
+  // Product toggle confirm modal
+  document.querySelectorAll<HTMLElement>('[data-close-product-toggle-confirm]').forEach((el) => {
+    el.addEventListener('click', closeProductToggleConfirm);
+  });
+
+  // Clear cart confirm modal
+  document.querySelectorAll<HTMLElement>('[data-close-clear-cart-confirm]').forEach((el) => {
+    el.addEventListener('click', closeClearCartConfirm);
+  });
+
+  const clearCartConfirmBtn = document.querySelector<HTMLButtonElement>('[data-clear-cart-confirm]');
+  if (clearCartConfirmBtn) {
+    clearCartConfirmBtn.addEventListener('click', () => {
+      clearCart();
+      showToast('Carrinho esvaziado.');
+      closeClearCartConfirm();
+    });
+  }
+
+  const productToggleConfirmBtn = document.querySelector<HTMLButtonElement>('[data-product-toggle-confirm]');
+  if (productToggleConfirmBtn) {
+    productToggleConfirmBtn.addEventListener('click', async () => {
+      const id = productToggleConfirmBtn.dataset.productToggleId || '';
+      if (!id || !productToggleConfirm) return;
+      const { isActive, name } = productToggleConfirm;
+      const originalLabel = productToggleConfirmBtn.innerHTML;
+      productToggleConfirmBtn.disabled = true;
+      productToggleConfirmBtn.innerHTML = '⏳ Processando...';
+      try {
+        const res = await fetch(`/api/admin/products/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: isActive ? 'discontinued' : 'active' }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
+        // Update in-memory catalog (toggle)
+        for (const cat of catalog.categories) {
+          const idx = cat.products.findIndex((p) => p.id === id);
+          if (idx >= 0) { cat.products[idx].enabled = !isActive; break; }
+        }
+        showToast(isActive ? 'Produto desativado com sucesso.' : 'Produto reativado com sucesso.');
+        closeProductToggleConfirm();
+      } catch (err: any) {
+        console.error('[Toggle] Erro:', err?.message || err);
+        showToast(`Falha ao ${isActive ? 'desativar' : 'reativar'} produto: ${err?.message || 'erro desconhecido'}`);
+      } finally {
+        productToggleConfirmBtn.disabled = false;
+        productToggleConfirmBtn.innerHTML = originalLabel;
+      }
+    });
+  }
+
   const publishConfirmBtn = document.querySelector<HTMLButtonElement>('[data-publish-confirm]');
   if (publishConfirmBtn) {
     publishConfirmBtn.addEventListener('click', async () => {
@@ -3047,6 +3224,12 @@ function attachEventListeners() {
     }
     if (e.key === 'Escape' && publishConfirmOpen) {
       closePublishConfirm();
+    }
+    if (e.key === 'Escape' && productToggleConfirm) {
+      closeProductToggleConfirm();
+    }
+    if (e.key === 'Escape' && clearCartConfirmOpen) {
+      closeClearCartConfirm();
     }
   });
 
@@ -3131,38 +3314,151 @@ function attachEventListeners() {
   document.querySelectorAll<HTMLElement>('[data-pm-close], [data-pm-cancel]').forEach((el) => {
     el.addEventListener('click', closeProductModal);
   });
+  // Salva os valores do formulário atual antes de trocar de aba
+  const saveProductModalFields = () => {
+    const g = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null)?.value;
+    const getNum = (id: string) => parseFloat(g(id) || '0') || 0;
+    if (document.getElementById('pm-name')) productModalData.name = g('pm-name') || productModalData.name || '';
+    if (document.getElementById('pm-code')) productModalData.code = g('pm-code') || productModalData.code || '';
+    if (document.getElementById('pm-category')) productModalData.category_id = g('pm-category') || productModalData.category_id || '';
+    if (document.getElementById('pm-cost')) productModalData.cost = getNum('pm-cost');
+    if (document.getElementById('pm-price')) productModalData.price = getNum('pm-price');
+    if (document.getElementById('pm-price-max')) {
+      const v = parseFloat(g('pm-price-max') || '0');
+      productModalData.price_max = v > 0 ? v : null;
+    }
+    if (document.getElementById('pm-qty')) productModalData.qty_on_hand = parseInt(g('pm-qty') || '0', 10) || 0;
+    const trackEl = document.getElementById('pm-track') as HTMLInputElement | null;
+    if (trackEl) productModalData.track_stock = trackEl.checked;
+    if (document.getElementById('pm-image')) productModalData.image_url = g('pm-image') || productModalData.image_url || '';
+    if (document.getElementById('pm-highlights')) {
+      productModalData.highlights = (g('pm-highlights') || '').split(',').map((s) => s.trim()).filter(Boolean);
+    }
+    if (document.getElementById('pm-tags')) {
+      productModalData.tags = (g('pm-tags') || '').split(',').map((s) => s.trim()).filter(Boolean);
+    }
+  };
+
   document.querySelectorAll<HTMLButtonElement>('[data-pm-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      saveProductModalFields();
       productModalTab = btn.dataset.pmTab as any;
       renderApp();
     });
   });
+
+  // Salva campos também ao clicar em Criar/Salvar
+  const pmSaveEarly = document.querySelector<HTMLButtonElement>('[data-pm-save]');
+  // (o handler real está abaixo, mas garantimos que os campos estão salvos)
   const pmSave = document.querySelector<HTMLButtonElement>('[data-pm-save]');
   if (pmSave) {
     pmSave.addEventListener('click', async () => {
-      const get = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value || '';
+      // Salva campos do formulário atual antes de coletar dados
+      saveProductModalFields();
+
+      const get = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null)?.value || '';
+      const d = productModalData || {};
+      const isNew = !productModalEditingId;
       const data: any = {
-        name: get('pm-name'),
-        code: get('pm-code'),
-        category_id: get('pm-category'),
-        cost: parseFloat(get('pm-cost') || '0'),
-        price: parseFloat(get('pm-price') || '0'),
-        price_max: parseFloat(get('pm-price-max') || '0'),
-        qty_on_hand: parseInt(get('pm-qty') || '0', 10),
-        track_stock: (document.getElementById('pm-track') as HTMLInputElement | null)?.checked || false,
-        image_url: get('pm-image'),
-        highlights: get('pm-highlights').split(',').map((s) => s.trim()).filter(Boolean),
-        tags: get('pm-tags').split(',').map((s) => s.trim()).filter(Boolean),
+        name: get('pm-name') || d.name || '',
+        code: get('pm-code') || d.code || '',
+        category_id: get('pm-category') || d.category_id || '',
+        cost: (get('pm-cost') ? parseFloat(get('pm-cost')) : (d.cost ?? 0)) || 0,
+        price: (get('pm-price') ? parseFloat(get('pm-price')) : (d.price ?? 0)) || 0,
+        price_max: (() => {
+          const v = get('pm-price-max') ? parseFloat(get('pm-price-max')) : (d.price_max ?? 0);
+          return v > 0 ? v : null;
+        })(),
+        qty_on_hand: get('pm-qty') ? (parseInt(get('pm-qty'), 10) || 0) : (d.qty_on_hand ?? 0),
+        track_stock: document.getElementById('pm-track') ? ((document.getElementById('pm-track') as HTMLInputElement | null)?.checked || false) : (d.track_stock ?? true),
+        image_url: get('pm-image') || d.image_url || null,
+        highlights: (get('pm-highlights') ? get('pm-highlights').split(',').map((s) => s.trim()).filter(Boolean) : (d.highlights || [])),
+        tags: (get('pm-tags') ? get('pm-tags').split(',').map((s) => s.trim()).filter(Boolean) : (d.tags || [])),
+        status: 'active',
+        visible_to_client: true,
       };
+      if (isNew) {
+        // Gera ID único para o novo produto
+        data.id = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `prod-${Date.now()}`;
+      }
+
+      // Validação de campos obrigatórios
+      if (!data.name || !data.name.trim()) {
+        showToast('Preencha o nome do produto.');
+        return;
+      }
+      if (!data.code || !data.code.trim()) {
+        showToast('Preencha o código do produto.');
+        return;
+      }
+      if (!data.category_id) {
+        // Fallback para a primeira categoria
+        data.category_id = catalog.categories[0]?.id || '';
+        if (!data.category_id) {
+          showToast('Selecione uma categoria.');
+          return;
+        }
+      }
+
       try {
         const url = productModalEditingId ? `/api/admin/products/${productModalEditingId}` : '/api/admin/products';
         const method = productModalEditingId ? 'PUT' : 'POST';
         const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-        if (!res.ok) throw new Error('Falha ao salvar');
+        const resData = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(resData.error || resData.message || `HTTP ${res.status}`);
+
+        // Atualiza o catálogo em memória para refletir a criação/edição imediatamente
+        if (isNew) {
+          const cat = catalog.categories.find((c) => c.id === data.category_id);
+          if (cat) {
+            const newProduct: Product = {
+              id: data.id,
+              code: data.code,
+              name: data.name,
+              cost: data.cost,
+              price: data.price,
+              price_max: data.price_max,
+              highlights: data.highlights || [],
+              tags: data.tags || [],
+              enabled: true,
+              image: data.image_url || undefined,
+            };
+            cat.products.unshift(newProduct);
+          }
+        } else {
+          // Edição: atualiza o produto existente no catálogo em memória
+          for (const cat of catalog.categories) {
+            const idx = cat.products.findIndex((p) => p.id === productModalEditingId);
+            if (idx >= 0) {
+              cat.products[idx] = {
+                ...cat.products[idx],
+                name: data.name,
+                code: data.code,
+                cost: data.cost,
+                price: data.price,
+                price_max: data.price_max,
+                highlights: data.highlights || [],
+                tags: data.tags || [],
+                image: data.image_url || cat.products[idx].image,
+              };
+              // Se a categoria mudou, move o produto
+              if (data.category_id && data.category_id !== cat.id) {
+                const newCat = catalog.categories.find((c) => c.id === data.category_id);
+                if (newCat) {
+                  const [moved] = cat.products.splice(idx, 1);
+                  newCat.products.unshift(moved);
+                }
+              }
+              break;
+            }
+          }
+        }
+
         showToast(productModalEditingId ? 'Produto atualizado' : 'Produto criado');
         closeProductModal();
-      } catch (err) {
-        showToast('Erro ao salvar produto');
+      } catch (err: any) {
+        console.error('[ProductModal] Erro ao salvar:', err?.message || err);
+        showToast(`Erro ao salvar produto: ${err?.message || 'erro desconhecido'}`);
       }
     });
   }
@@ -3572,10 +3868,7 @@ function attachEventListeners() {
   const clearCartBtn = document.getElementById('cart-clear');
   if (clearCartBtn) {
     clearCartBtn.addEventListener('click', () => {
-      if (window.confirm('Esvaziar o carrinho? Os itens serão removidos.')) {
-        clearCart();
-        showToast('Carrinho esvaziado.');
-      }
+      openClearCartConfirm();
     });
   }
 

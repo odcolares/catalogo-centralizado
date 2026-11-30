@@ -108,6 +108,10 @@ async function loadData() {
   return baseData;
 }
 
+function isEnabled(p) {
+  return p.status === 'active' && p.visible_to_client !== false;
+}
+
 function validate(data) {
   const required = ['id', 'name', 'code', 'cost', 'price', 'highlights', 'tags'];
   const problems = [];
@@ -120,6 +124,8 @@ function validate(data) {
       continue;
     }
     for (const p of cat.products) {
+      // Apenas valida produtos que estão ativos e visíveis ao cliente
+      if (!isEnabled(p)) continue;
       for (const field of required) {
         if (p[field] === undefined || p[field] === null || p[field] === '') {
           problems.push(`Produto ${p.id || '(sem id)'} (categoria ${cat.id}): campo obrigatório ausente — "${field}".`);
