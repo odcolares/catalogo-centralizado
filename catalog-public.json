@@ -209,6 +209,15 @@
           ],
           "image": "https://down-br.img.susercontent.com/file/sg-11134201-7ren7-m2jl4wnb7j23f0",
           "enabled": true
+        },
+        {
+          "id": "a08a47f2-a5cc-4cd8-9b47-2a25426d20a9",
+          "code": "CROSS-MCP",
+          "name": "Teste Browser MCP",
+          "price": 0,
+          "highlights": [],
+          "tags": [],
+          "enabled": false
         }
       ]
     },
@@ -1533,6 +1542,21 @@
           ],
           "image": "https://lojapapelex.vtexassets.com/arquivos/ids/247850/img-produto-teste--1-.png?v=638442279283370000",
           "enabled": false
+        },
+        {
+          "id": "6ffee31e-f332-4c5e-ab77-88bac635d905",
+          "code": "TESTE-001",
+          "name": "Teste Produto Browser 001",
+          "price": 60,
+          "price_max": 65,
+          "highlights": [
+            "teste"
+          ],
+          "tags": [
+            "#teste001"
+          ],
+          "image": "https://lojapapelex.vtexassets.com/arquivos/ids/247850/img-produto-teste--1-.png?v=638442279283370000",
+          "enabled": true
         }
       ]
     },

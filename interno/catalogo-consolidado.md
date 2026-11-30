@@ -8,14 +8,14 @@
 
 | Categoria | Qtd Produtos | Faixa de Preço (venda) |
 |-----------|-------------|------------------------|
-| ⌚ Smartwatches | 12 | R$ 49,90 – R$ 299,90 |
+| ⌚ Smartwatches | 13 | R$ 49,90 – R$ 299,90 |
 | 🎧 Fones de Ouvido | 17 | R$ 39,90 – R$ 119,90 |
 | 🖱️ Informática | 12 | R$ 39,90 – R$ 89,90 |
 | 🔊 Eletrônicos | 18 | R$ 24,90 – R$ 799,00 |
 | 📸 Câmeras e Webcams | 11 | R$ 59,90 – R$ 199,90 |
-| 📱 Acessórios para Celular | 18 | R$ 19,90 – R$ 49,90 |
+| 📱 Acessórios para Celular | 19 | R$ 19,90 – R$ 60,00 |
 | 💾 Armazenamento de Dados | 19 | R$ 29,90 – R$ 129,90 |
-| **TOTAL** | **107 produtos** | — |
+| **TOTAL** | **109 produtos** | — |
 
 ## ⌚ Smartwatches
 
@@ -65,6 +65,7 @@
 | Carregador Tipo C Turbo 20W + Cabo 1m 🎁 Kit | D70 KD-108C | R$ 18,50 | R$ 49,90 | 170% | Kit completo Type-C, 20W, Cabo 1m |
 | Carregador Turbo 2 Entradas 20W GAN | Z63 CQ-1501CL | R$ 19,99 | R$ 49,90 | 150% | KAIDI Cube Pro, Compacto, 20W GAN |
 | Braçadeira Suporte Celular 7" | S137 BT001 | R$ 5,30 | R$ 19,90 | 275% | Corrida, Treino, Academia, Bike |
+| Teste Produto Browser 001 | TESTE-001 | R$ 30,00 | R$ 60,00 – R$ 65,00 | 100% | teste |
 
 ## 💾 Armazenamento de Dados
 

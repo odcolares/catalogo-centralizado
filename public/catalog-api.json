@@ -389,6 +389,26 @@
     "sourceUrl": null
   },
   {
+    "id": "6ffee31e-f332-4c5e-ab77-88bac635d905",
+    "name": "Teste Produto Browser 001",
+    "price": 60,
+    "price_max": 65,
+    "category": "acessorios",
+    "categoryName": "Acessórios para Celular",
+    "tags": [
+      "#teste001",
+      "acessorios",
+      "teste-001",
+      "teste",
+      "produto",
+      "browser",
+      "001",
+      "com-faixa"
+    ],
+    "image": "https://lojapapelex.vtexassets.com/arquivos/ids/247850/img-produto-teste--1-.png?v=638442279283370000",
+    "sourceUrl": null
+  },
+  {
     "id": "sd-8gb-onex",
     "name": "Cartão Micro SD 8GB ONE X + Adaptador",
     "price": 29.9,
