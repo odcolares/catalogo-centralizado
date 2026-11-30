@@ -8,14 +8,14 @@
 
 | Categoria | Qtd Produtos | Faixa de Preço (venda) |
 |-----------|-------------|------------------------|
-| ⌚ Smartwatches | 10 | R$ 49,90 – R$ 299,90 |
-| 🎧 Fones de Ouvido | 16 | R$ 39,90 – R$ 119,90 |
+| ⌚ Smartwatches | 12 | R$ 49,90 – R$ 299,90 |
+| 🎧 Fones de Ouvido | 17 | R$ 39,90 – R$ 119,90 |
 | 🖱️ Informática | 12 | R$ 39,90 – R$ 89,90 |
 | 🔊 Eletrônicos | 18 | R$ 24,90 – R$ 799,00 |
 | 📸 Câmeras e Webcams | 11 | R$ 59,90 – R$ 199,90 |
-| 📱 Acessórios para Celular | 17 | R$ 19,90 – R$ 49,90 |
+| 📱 Acessórios para Celular | 18 | R$ 19,90 – R$ 49,90 |
 | 💾 Armazenamento de Dados | 19 | R$ 29,90 – R$ 129,90 |
-| **TOTAL** | **103 produtos** | — |
+| **TOTAL** | **107 produtos** | — |
 
 ## ⌚ Smartwatches
 
@@ -24,6 +24,7 @@
 | Smart Watch S11 Mini | Reloja1-2 | R$ 109,90 – R$ 119,90 | 39mm Série 10, 2 pulseiras, Alto valor percebido |
 | Relógio Imeson IMS-757A | IMS-757A | R$ 299,90 – R$ 349,90 | 7-9 dias de bateria, 3ATM à prova d'água, Chamada |
 | Smartwatch D20 Bluetooth | V18 Smart D20 | R$ 49,90 – R$ 149,90 | Diversas cores, Notificações no pulso, Bateria dura o dia todo |
+| Prod001 | Cod001 | R$ 60,00 – R$ 65,00 | Dest001 |
 
 ## 🎧 Fones de Ouvido
 
@@ -32,6 +33,7 @@
 | Fone M19 com Visor Digital LED | K39 Fone Bt M19 | R$ 39,90 | Visor de bateria na case, Android/iOS, Compra por impulso |
 | IMENSO Bluetooth 5.2 Original | K06 IMS-821 | R$ 119,90 – R$ 139,90 | Qualidade superior, IMENSO original, Som limpo |
 | Fone Esportivo ST-15 | K113 ST-15 | R$ 99,90 | 60h de música, Hi-Fi, Bluetooth 5.3 |
+| Teste002 | Cod002 | R$ 40,00 – R$ 45,00 | Dest002 |
 
 ## 🖱️ Informática
 
@@ -70,9 +72,10 @@
 |--------|--------|----------------|-----------|
 | Cartão Micro SD 8GB ONE X + Adaptador | A62 X-M-8GB | R$ 29,90 – R$ 39,90 | ONE X, Custo-benefício, 8GB |
 | Adaptador OTG Lightning para Micro SD | C47 PEI-CT09 | R$ 39,90 | Lê cartão SD no iPhone, OTG, Lightning |
+| Adaptador Tipo-C para HDMI 4K + USB 3.0 | C73 AU-578 | R$ 49,90 | MacBook Air/Pro, Saída 4K, USB 3.0 |
 | Hub 4 em 1 Ugreen USB-C 4x USB 3.0 | BM-8640 | R$ 129,90 | HDMI 4K, RJ45, USB 3.0, SD/TF, PD |
-| Adaptador Hub USB Tipo-C 8 em 1 | C29 HUB 8IN1 | R$ 89,90 – R$ 119,00 | HDMI 4K, RJ45, USB 3.0, SD/TF, PD |
 | Hub USB 3.0 Tipo-C 6 em 1 (RJ45 + HDMI) | C134 BM-8642 | R$ 99,90 – R$ 119,00 | Laptop, Porta de rede + vídeo, 6 em 1 |
+| Adaptador Hub USB Tipo-C 8 em 1 | C29 HUB 8IN1 | R$ 89,90 – R$ 119,00 | HDMI 4K, RJ45, USB 3.0, SD/TF, PD |
 
 ---
 

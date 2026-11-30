@@ -65,6 +65,24 @@
     "cost": 13.8
   },
   {
+    "id": "be1427d9-4e62-4eff-bb04-f44bd8bedd14",
+    "name": "Prod001",
+    "price": 60,
+    "price_max": 65,
+    "category": "smartwatches",
+    "categoryName": "Smartwatches",
+    "tags": [
+      "#teste001",
+      "smartwatches",
+      "cod001",
+      "prod001",
+      "com-faixa"
+    ],
+    "image": "https://down-br.img.susercontent.com/file/sg-11134201-7ren7-m2jl4wnb7j23f0",
+    "sourceUrl": null,
+    "cost": 30
+  },
+  {
     "id": "m19",
     "name": "Fone M19 com Visor Digital LED",
     "price": 39.9,
@@ -127,6 +145,24 @@
     "image": "images/st15.jpg",
     "sourceUrl": null,
     "cost": 36.8
+  },
+  {
+    "id": "138b9ef6-0f50-4a34-aee2-69293e494ed5",
+    "name": "Teste002",
+    "price": 40,
+    "price_max": 45,
+    "category": "fones",
+    "categoryName": "Fones de Ouvido",
+    "tags": [
+      "#teste002",
+      "fones",
+      "cod002",
+      "teste002",
+      "com-faixa"
+    ],
+    "image": "https://down-br.img.susercontent.com/file/sg-11134201-7ren7-m2jl4wnb7j23f0",
+    "sourceUrl": null,
+    "cost": 20
   },
   {
     "id": "mouse-kapbom",
@@ -418,6 +454,28 @@
     "cost": 14.99
   },
   {
+    "id": "adap-tc-hdmi",
+    "name": "Adaptador Tipo-C para HDMI 4K + USB 3.0",
+    "price": 49.9,
+    "price_max": null,
+    "category": "armazenamento",
+    "categoryName": "Armazenamento de Dados",
+    "tags": [
+      "intermediario",
+      "adaptador",
+      "type-c",
+      "armazenamento",
+      "c73-au-578",
+      "tipo",
+      "hdmi",
+      "4k",
+      "usb"
+    ],
+    "image": null,
+    "sourceUrl": null,
+    "cost": 15.8
+  },
+  {
     "id": "hub-ugreen-4",
     "name": "Hub 4 em 1 Ugreen USB-C 4x USB 3.0",
     "price": 129.9,
@@ -435,28 +493,6 @@
       "4x"
     ],
     "image": "images/hub-ugreen-4.jpg",
-    "sourceUrl": null,
-    "cost": 26
-  },
-  {
-    "id": "hub-c-8em1",
-    "name": "Adaptador Hub USB Tipo-C 8 em 1",
-    "price": 89.9,
-    "price_max": 119,
-    "category": "armazenamento",
-    "categoryName": "Armazenamento de Dados",
-    "tags": [
-      "intermediario",
-      "hub",
-      "type-c",
-      "armazenamento",
-      "c29-hub-8in1",
-      "adaptador",
-      "usb",
-      "tipo",
-      "com-faixa"
-    ],
-    "image": null,
     "sourceUrl": null,
     "cost": 26
   },
@@ -483,5 +519,27 @@
     "image": "images/hub-c-6em1.jpg",
     "sourceUrl": null,
     "cost": 26.5
+  },
+  {
+    "id": "hub-c-8em1",
+    "name": "Adaptador Hub USB Tipo-C 8 em 1",
+    "price": 89.9,
+    "price_max": 119,
+    "category": "armazenamento",
+    "categoryName": "Armazenamento de Dados",
+    "tags": [
+      "intermediario",
+      "hub",
+      "type-c",
+      "armazenamento",
+      "c29-hub-8in1",
+      "adaptador",
+      "usb",
+      "tipo",
+      "com-faixa"
+    ],
+    "image": null,
+    "sourceUrl": null,
+    "cost": 26
   }
 ]
