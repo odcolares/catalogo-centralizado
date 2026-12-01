@@ -804,8 +804,8 @@ app.post('/api/admin/products', requireAuth, async (req, res) => {
     }
     // Validação: produtos ativos+visíveis precisam de price>0, highlights e tags preenchidos
     const isPublishable = body.status === 'active' && body.visible_to_client !== false;
+    const missing = [];
     if (isPublishable) {
-      const missing = [];
       if (typeof body.price !== 'number' || body.price <= 0) missing.push('price > 0');
       if (!Array.isArray(body.highlights) || body.highlights.length === 0) missing.push('highlights não vazio');
       if (!Array.isArray(body.tags) || body.tags.length === 0) missing.push('tags não vazio');
@@ -819,8 +819,12 @@ app.post('/api/admin/products', requireAuth, async (req, res) => {
     const product = { ...body, updated_by: req.sessionUser, updated_at: new Date().toISOString() };
     const { data, error } = await supabase.from('products').insert([product]).select().single();
     if (error) throw error;
-    const warning = isPublishable ? '' : ' (salvo como rascanho — preencha price>0, highlights e tags para publicar)';
-    return res.status(201).json({ ...data, draftWarning: missing.length > 0 ? 'Salvo como rascanho. Preencha price>0, highlights e tags para publicar.' : undefined });
+    return res.status(201).json({
+      ...data,
+      draftWarning: missing.length > 0
+        ? 'Salvo como rascanho. Preencha price>0, highlights e tags para publicar.'
+        : undefined,
+    });
   } catch (err) {
     console.error('[Admin] POST product:', err.message);
     return res.status(500).json({ error: err.message });
@@ -834,8 +838,8 @@ app.put('/api/admin/products/:id', requireAuth, async (req, res) => {
     const updates = { ...req.body, updated_by: req.sessionUser, updated_at: new Date().toISOString() };
     // Validação: produtos ativos+visíveis precisam de price>0, highlights e tags preenchidos
     const publishableFields = updates.status === 'active' && updates.visible_to_client !== false;
+    const missing = [];
     if (publishableFields) {
-      const missing = [];
       if (typeof updates.price !== 'number' || updates.price <= 0) missing.push('price > 0');
       if (!Array.isArray(updates.highlights) || updates.highlights.length === 0) missing.push('highlights não vazio');
       if (!Array.isArray(updates.tags) || updates.tags.length === 0) missing.push('tags não vazio');
@@ -849,8 +853,12 @@ app.put('/api/admin/products/:id', requireAuth, async (req, res) => {
     const { data, error } = await supabase.from('products').update(updates).eq('id', req.params.id).select().single();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Produto não encontrado' });
-    const warning = publishableFields && missing.length > 0 ? ' (agora salvo como rascanho — preencha price>0, highlights e tags para publicar)' : '';
-    return res.json({ ...data, draftWarning: missing.length > 0 ? 'Salvo como rascanho. Preencha price>0, highlights e tags para publicar.' : undefined });
+    return res.json({
+      ...data,
+      draftWarning: missing.length > 0
+        ? 'Salvo como rascanho. Preencha price>0, highlights e tags para publicar.'
+        : undefined,
+    });
   } catch (err) {
     console.error('[Admin] PUT product:', err.message);
     return res.status(500).json({ error: err.message });
