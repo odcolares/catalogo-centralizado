@@ -42,7 +42,7 @@ O fluxo envolve:
    - Conecta no Supabase usando `SUPABASE_SERVICE_ROLE_KEY`
    - Gera o novo `catalog-public.json` com todos os produtos ativos + visíveis
    - Salva no diretório do servidor
-4. **Nota:** como o `prebuild` foi removido do `package.json`, o gerador **não roda automaticamente** durante o build. Ele só roda via endpoint `/api/regenerate`.
+4. **Nota:** como o `prebuild` foi removido do `package.json`, o gerador **não roda durante o build**. Ele roda via endpoint `/api/regenerate` e também na inicialização do servidor para gerar os artefatos em `generated/` — nesse caso, **preserva** o `catalog-public.json` já publicado (`ee04544`).
 
 ### Passo 3: Commit e push do `catalog-public.json` atualizado
 
@@ -124,22 +124,22 @@ if [ -z "$RESPONSE" ]; then
     exit 1
 fi
 
-# Contar produtos
-PRODUCT_COUNT=$(echo "$RESPONSE" | grep -o '"id"' | wc -l)
-echo "📊 Total de produtos no catálogo: $PRODUCT_COUNT"
-
-# Verificar integridade (price > 0 e visible_to_client = true)
+# O endpoint retorna { categories: [{ products: [...] }] }
+# Valida apenas os produtos habilitados ao cliente (campo "enabled" do JSON público)
 echo "$RESPONSE" | python3 -c "
 import json, sys
 data = json.load(sys.stdin)
-invalid = [p for p in data if p.get('price', 0) <= 0 or not p.get('visible_to_client', False)]
+products = [p for c in data.get('categories', []) for p in c.get('products', [])]
+enabled = [p for p in products if p.get('enabled') is True]
+invalid = [p for p in enabled if not (p.get('price') or 0) > 0]
+print(f'📊 Total de produtos no catálogo: {len(products)}')
+print(f'✅ Produtos habilitados ao cliente: {len(enabled)}')
 if invalid:
-    print(f'⚠️  Produtos inválidos: {len(invalid)}')
+    print(f'⚠️  Produtos habilitados inválidos: {len(invalid)}')
     for p in invalid[:5]:
-        print(f'  - {p.get(\"name\", \"unknown\")}: price={p.get(\"price\")}, visible_to_client={p.get(\"visible_to_client\")}')
+        print(f'  - {p.get(\"name\", \"unknown\")}: price={p.get(\"price\")}')
     sys.exit(1)
-else:
-    print('✅ Todos os produtos são válidos (price>0 e visible_to_client=true)')
+print('✅ Todos os produtos habilitados têm price>0 e enabled=true')
 "
 
 echo "✅ Teste de fluxo concluído"
@@ -161,8 +161,8 @@ echo "✅ Teste de fluxo concluído"
 
 | Variável | Valor | Build time? | Observação |
 |----------|-------|-------------|------------|
-| `SUPABASE_URL` | `https://mqnkesjkcohqcfjrgjxz.supabase.co` | ❌ Não (prebuild removido) | Usada só pelo gerador via endpoint |
-| `SUPABASE_SERVICE_ROLE_KEY` | `sb_secret_...` | ❌ Não (prebuild removido) | Usada só pelo gerador via endpoint |
+| `SUPABASE_URL` | `https://mqnkesjkcohqcfjrgjxz.supabase.co` | ❌ Não (disponível via `process.env`) | Usada pelo gerador e pelo servidor no runtime |
+| `SUPABASE_SERVICE_ROLE_KEY` | `sb_secret_...` | ❌ Não (disponível via `process.env`) | Usada pelo gerador e pelo servidor no runtime |
 | `LOJISTA_USER` | `lojista@demo` | Apenas runtime | Login no painel |
 | `LOJISTA_PASS` | `Demo@123` | Apenas runtime | Login no painel |
 | `SESSION_SECRET` | definido no painel | Apenas runtime | Criptografia do cookie de sessão |
@@ -175,6 +175,8 @@ echo "✅ Teste de fluxo concluído"
 | `6b446b6` | docs: atualiza fluxo de build e deploy no Render (prebuild removido) |
 | `690ee1a` | feat: regenera catálogo público com produtos atuais do Supabase |
 | `017ec41` | feat: fluxo completo de cadastro e publicação de produtos para cliente |
+| `ee04544` | fix: usar `process.env` do Render e preservar `catalog-public.json` no startup |
+| `caf523d` | merge: correção de env do Render e preservação do catálogo público |
 
 ---
 
@@ -185,6 +187,7 @@ echo "✅ Teste de fluxo concluído"
 3. **Manter a branch `master` sincronizada** — toda alteração de catálogo entra via push no `master`
 4. **Verificar o deploy no Render** — confirmar que o deploy terminou antes de testar no cliente
 5. **Limpar cache se necessário** — se os produtos não aparecerem, usar modo anônimo/incógnito
+6. **Serviço suspenso não recebe auto-deploy** — se o Render retornar `403 Service Suspended`, dessuspenda o serviço e dispare um deploy manual antes de testar
 
 ---
 
@@ -195,3 +198,4 @@ echo "✅ Teste de fluxo concluído"
 | 2026-11-30 | 1.0 | Fluxo inicial documentado |
 | 2026-11-30 | 1.1 | Remoção do `prebuild` do `package.json` adicionada |
 | 2026-11-30 | 1.2 | Etapa crítica de commit/push documentada |
+| 2026-12-01 | 1.3 | `process.env` no Render, preservação do catálogo no startup e script de testes corrigido |
