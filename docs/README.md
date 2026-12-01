@@ -68,8 +68,8 @@ O catálogo do cliente é gerado a partir do Supabase via `generator.cjs` e salv
 
 | Variável | Obrigatório em Build time? | Descrição |
 |----------|---------------------------|-----------|
-| `SUPABASE_URL` | ❌ Não mais (prebuild removido) | URL do projeto Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | ❌ Não mais (prebuild removido) | Service role key do Supabase |
+| `SUPABASE_URL` | Não (disponível via `process.env`) | URL do projeto Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | Não (disponível via `process.env`) | Service role key do Supabase |
 | `LOJISTA_USER` | Não | Usuário login painel lojista |
 | `LOJISTA_PASS` | Não | Senha login painel lojista |
 | `SESSION_SECRET` | Não | Segredo da sessão |
