@@ -7,24 +7,28 @@ const crypto = require('crypto');
 const { main: runGenerator } = require('./generator.cjs');
 
 // ── Supabase (opcional; se não configurado, usa arquivo JSON local como fallback) ──
+function readOptionalEnvMap(envPath) {
+  if (!fs.existsSync(envPath)) return {};
+  const envMap = {};
+  for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (match) envMap[match[1]] = match[2].replace(/^["']|["']$/, '');
+  }
+  return envMap;
+}
+
 let supabase = null;
 let supabaseEnabled = false;
 let SUPABASE_URL_GLOBAL = '';
 let SUPABASE_SERVICE_KEY_GLOBAL = '';
-try {
-  const { createClient } = require('@supabase/supabase-js');
-  // Lê .env diretamente (parseEnvFile definido mais abaixo)
-  const _envLines = require('fs').readFileSync(require('path').join(__dirname, '.env'), 'utf8').split(/\r?\n/);
-  const _envMap = {};
-  for (const _l of _envLines) {
-    const _m = _l.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
-    if (_m) _envMap[_m[1]] = _m[2].replace(/^["']|["']$/g, '');
-  }
-  const SUPABASE_URL = process.env.SUPABASE_URL || _envMap.SUPABASE_URL;
-  const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || _envMap.SUPABASE_SERVICE_ROLE_KEY;
-  SUPABASE_URL_GLOBAL = SUPABASE_URL;
-  SUPABASE_SERVICE_KEY_GLOBAL = SUPABASE_SERVICE_KEY;
-  if (SUPABASE_URL && SUPABASE_SERVICE_KEY) {
+const supabaseEnv = readOptionalEnvMap(path.join(__dirname, '.env'));
+const SUPABASE_URL = process.env.SUPABASE_URL || supabaseEnv.SUPABASE_URL;
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || supabaseEnv.SUPABASE_SERVICE_ROLE_KEY;
+SUPABASE_URL_GLOBAL = SUPABASE_URL;
+SUPABASE_SERVICE_KEY_GLOBAL = SUPABASE_SERVICE_KEY;
+if (SUPABASE_URL && SUPABASE_SERVICE_KEY) {
+  try {
+    const { createClient } = require('@supabase/supabase-js');
     supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
     supabaseEnabled = true;
     console.log('[Supabase] Conectado para rastreamento de engajamento');
@@ -41,11 +45,11 @@ try {
         console.error('[Supabase] Erro ao verificar bucket pedidos:', e.message);
       }
     })();
-  } else {
-    console.log('[Supabase] Credenciais não encontradas — usando fallback JSON local');
+  } catch (e) {
+    console.log('[Supabase] Cliente indisponível — usando fallback JSON local:', e.message);
   }
-} catch {
-  console.log('[Supabase] Pacote não instalado — usando fallback JSON local');
+} else {
+  console.log('[Supabase] Credenciais não encontradas — usando fallback JSON local');
 }
 
 function ensureEngagementDir() {
@@ -996,7 +1000,7 @@ app.get('/api/catalog', async (req, res) => {
 if (!fs.existsSync(path.join(OUT_DIR, 'catalogo-digital.html'))) {
   try {
     console.log('Gerando arquivos do catálogo inicial...');
-    runGenerator();
+    runGenerator({ preserveCatalogPublic: true });
   } catch (err) {
     console.error('Falha ao gerar catálogo na inicialização:', err.message);
   }

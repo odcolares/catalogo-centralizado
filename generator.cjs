@@ -4,28 +4,32 @@ const fs = require('fs');
 const path = require('path');
 
 // �� Supabase (opcional; fallback para JSON local) ��
+function readOptionalEnvMap(envPath) {
+  if (!fs.existsSync(envPath)) return {};
+  const envMap = {};
+  for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (match) envMap[match[1]] = match[2].replace(/^["']|["']$/, '');
+  }
+  return envMap;
+}
+
 let supabaseGen = null;
 let supabaseGenEnabled = false;
-try {
-  const { createClient } = require('@supabase/supabase-js');
-  // Lê .env
-  const envLines = fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/);
-  const envMap = {};
-  for (const l of envLines) {
-    const m = l.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
-    if (m) envMap[m[1]] = m[2].replace(/^["']|["']$/g, '');
-  }
-  const url = process.env.SUPABASE_URL || envMap.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || envMap.SUPABASE_SERVICE_ROLE_KEY;
-  if (url && key) {
-    supabaseGen = createClient(url, key);
+const generatorEnv = readOptionalEnvMap(path.join(__dirname, '.env'));
+const genUrl = process.env.SUPABASE_URL || generatorEnv.SUPABASE_URL;
+const genKey = process.env.SUPABASE_SERVICE_ROLE_KEY || generatorEnv.SUPABASE_SERVICE_ROLE_KEY;
+if (genUrl && genKey) {
+  try {
+    const { createClient } = require('@supabase/supabase-js');
+    supabaseGen = createClient(genUrl, genKey);
     supabaseGenEnabled = true;
     console.log('[Generator] Supabase conectado - carregando dados do DB');
-  } else {
-    console.log('[Generator] Supabase não configurado - usando catalog-data.json local');
+  } catch (e) {
+    console.log('[Generator] Cliente Supabase indisponível - usando catalog-data.json local:', e.message);
   }
-} catch (e) {
-  console.log('[Generator] Supabase indisponível - usando fallback JSON local');
+} else {
+  console.log('[Generator] Supabase não configurado - usando catalog-data.json local');
 }
 // const puppeteer = require('puppeteer'); // STRIPPED: puppeteer browser unavailable in container
 
@@ -387,7 +391,7 @@ async function buildPdf(html) {
   throw new Error('Puppeteer desativado no ambiente de container.');
 }
 
-async function main() {
+async function main(options = {}) {
   const data = await loadData();
   validate(data);
 
@@ -426,7 +430,12 @@ async function main() {
   fs.writeFileSync(path.join(INTERNO_DIR, 'catalog-api.json'), JSON.stringify(apiInterno, null, 2), 'utf8');
 
   // ── Fonte do app cliente (importada pelo entry Vite, sem custo) ──
-  fs.writeFileSync(path.join(ROOT, 'catalog-public.json'), JSON.stringify(catalogPublic, null, 2), 'utf8');
+  const catalogPublicPath = path.join(ROOT, 'catalog-public.json');
+  if (options.preserveCatalogPublic && fs.existsSync(catalogPublicPath)) {
+    console.log('[Generator] catalog-public.json preservado (já publicado no deploy)');
+  } else {
+    fs.writeFileSync(catalogPublicPath, JSON.stringify(catalogPublic, null, 2), 'utf8');
+  }
 
   // Remove artefatos antigos com custo na raiz (servidos pelo express.static da raiz)
   const staleRootMd = path.join(ROOT, 'catalogo-consolidado.md');
