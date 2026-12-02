@@ -903,6 +903,10 @@ function renderApp() {
                       class="nav-tab inline-flex items-center justify-center gap-2 font-bold px-4 py-2.5 rounded-lg shadow transition text-sm whitespace-nowrap ${activeTab === 'relatorios' ? 'bg-[#0a8754] text-white shadow-sm' : 'bg-white text-[#0a8754] hover:bg-emerald-50'}" data-tab="relatorios" data-perfil="prestador">
                 📊 Relatórios
               </button>
+              <button type="button"
+                      class="nav-tab inline-flex items-center justify-center gap-2 font-bold px-4 py-2.5 rounded-lg shadow transition text-sm whitespace-nowrap ${activeTab === 'solicitacoes' ? 'bg-[#0a8754] text-white shadow-sm' : 'bg-white text-[#0a8754] hover:bg-emerald-50'}" data-tab="solicitacoes" data-perfil="prestador">
+                📋 Solicitações
+              </button>
             </div>
             <span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-amber-100 text-amber-900 text-[10px] font-bold border border-amber-200 shadow-sm">
               👤 Prestador
@@ -991,6 +995,7 @@ function renderTabContent(filtered: { category: Category; product: Product }[]):
     if (activeTab === 'gestao') return renderPrestadorGestao();
     if (activeTab === 'sync') return renderPrestadorSync();
     if (activeTab === 'relatorios') return renderPrestadorRelatorios();
+    if (activeTab === 'solicitacoes') return renderPrestadorSolicitacoes();
     return renderPrestadorGestao(); // default
   }
   if (activeTab === 'catalog' && perfil === 'lojista') {
@@ -1112,6 +1117,171 @@ function renderPrestadorRelatorios(): string {
     </div>
   `;
 }
+
+let solicitacoesPendentes: any[] = [];
+let solicitacoesLoading = false;
+
+async function loadSolicitacoesPendentes(): Promise<void> {
+  try {
+    solicitacoesLoading = true;
+    renderApp();
+    const res = await fetch('/api/prestador/solicitacoes-pendentes');
+    if (res.ok) {
+      const data = await res.json();
+      solicitacoesPendentes = data?.solicitacoes || [];
+    } else {
+      solicitacoesPendentes = [];
+    }
+  } catch (err) {
+    console.error('[Prestador] Erro ao carregar solicitações:', err);
+    solicitacoesPendentes = [];
+  } finally {
+    solicitacoesLoading = false;
+    renderApp();
+  }
+}
+
+function renderPrestadorSolicitacoes(): string {
+  const items = solicitacoesPendentes || [];
+  if (solicitacoesLoading) {
+    return `
+      <div class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-lg font-bold text-zinc-900 mb-4">📋 Solicitações de Publicação</h2>
+        <div class="flex items-center gap-2 text-sm text-zinc-500">⏳ Carregando solicitações...</div>
+      </div>
+    `;
+  }
+
+  if (items.length === 0) {
+    return `
+      <div class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-lg font-bold text-zinc-900 mb-4">📋 Solicitações de Publicação</h2>
+        <p class="text-zinc-400 text-sm mt-4">Nenhuma solicitação pendente no momento.</p>
+        <button id="refresh-solicitacoes-btn" class="mt-4 px-4 py-2 bg-emerald-600 text-white font-bold rounded hover:bg-emerald-700">
+          🔄 Atualizar lista
+        </button>
+      </div>
+    `;
+  }
+
+  const rows = items.map((p: any) => {
+    const catName = p.categories?.name || p.category_id || '';
+    const statusBadge = p.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-zinc-100 text-zinc-500';
+    const statusText = p.status === 'active' ? 'Ativo' : 'Inativo';
+    return `
+      <tr class="border-b border-zinc-100 text-xs hover:bg-zinc-50">
+        <td class="p-3 font-medium text-zinc-900">${escapeHtml(p.name || '')}</td>
+        <td class="p-3 font-mono text-right text-zinc-600">${escapeHtml(p.code || '')}</td>
+        <td class="p-3 text-zinc-600">${escapeHtml(catName)}</td>
+        <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${statusBadge}">${statusText}</span></td>
+        <td class="p-3 text-center">
+          <button type="button" data-aprovar-publicacao="${p.id}" class="px-3 py-1 text-xs font-bold text-white bg-emerald-600 rounded hover:bg-emerald-700 transition-colors">✅ Aprovar</button>
+        </td>
+        <td class="p-3 text-center">
+          <button type="button" data-rejeitar-publicacao="${p.id}" class="px-3 py-1 text-xs font-bold text-white bg-red-600 rounded hover:bg-red-700 transition-colors">❌ Rejeitar</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  return `
+    <div class="bg-white rounded-xl shadow p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-zinc-900">📋 Solicitações de Publicação</h2>
+        <button id="refresh-solicitacoes-btn" class="px-3 py-1 text-xs bg-emerald-600 text-white rounded hover:bg-emerald-700">🔄 Atualizar</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border border-zinc-200 rounded">
+          <thead class="bg-zinc-50">
+            <tr>
+              <th class="p-3 border-b border-zinc-200 text-left text-zinc-500 text-xs font-bold">Produto</th>
+              <th class="p-3 border-b border-zinc-200 text-left text-zinc-500 text-xs font-bold">Código</th>
+              <th class="p-3 border-b border-zinc-200 text-left text-zinc-500 text-xs font-bold">Categoria</th>
+              <th class="p-3 border-b border-zinc-200 text-center text-zinc-500 text-xs font-bold">Status</th>
+              <th class="p-3 border-b border-zinc-200 text-center text-zinc-500 text-xs font-bold">Ação</th>
+              <th class="p-3 border-b border-zinc-200 text-center text-zinc-500 text-xs font-bold">Rejeitar</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-3 text-xs text-zinc-500">Os produtos aprovados serão publicados automaticamente no catálogo do cliente após deploy.</p>
+    </div>
+  `;
+}
+
+// ── Event delegation para botões de aprovar/rejeitar publicação ──
+document.addEventListener('click', async (e) => {
+  const target = e.target as HTMLElement;
+  const btnAprovar = target.closest('[data-aprovar-publicacao]');
+  const btnRejeitar = target.closest('[data-rejeitar-publicacao]');
+  const btnRefresh = target.closest('#refresh-solicitacoes-btn');
+
+  if (btnAprovar) {
+    e.preventDefault();
+    const productId = btnAprovar.getAttribute('data-aprovar-publicacao')!;
+    const btn = btnAprovar as HTMLButtonElement;
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Publicando...';
+    try {
+      const jsonHeaders = { 'Content-Type': 'application/json' };
+      const res = await fetch('/api/prestador/aprovar-publicacao', {
+        method: 'POST',
+        headers: jsonHeaders,
+        body: JSON.stringify({ productId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === false) throw new Error(data.error || data.message || `HTTP ${res.status}`);
+      showToast(data.message || 'Produto aprovado e publicado!');
+      await loadSolicitacoesPendentes();
+    } catch (err: any) {
+      showToast('Falha ao aprovar publicação: ' + (err?.message || 'erro desconhecido'));
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+    return;
+  }
+
+  if (btnRejeitar) {
+    e.preventDefault();
+    const productId = btnRejeitar.getAttribute('data-rejeitar-publicacao')!;
+    const btn = btnRejeitar as HTMLButtonElement;
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '⏳...';
+    try {
+      const jsonHeaders = { 'Content-Type': 'application/json' };
+      // Rejeitar: apenas remove a flag pending_publication, mantendo o produto como está
+      const res = await fetch('/api/admin/products/' + productId, {
+        method: 'PUT',
+        headers: jsonHeaders,
+        body: JSON.stringify({ pending_publication: false }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      showToast('Solicitação rejeitada.');
+      await loadSolicitacoesPendentes();
+    } catch (err: any) {
+      showToast('Falha ao rejeitar solicitação: ' + (err?.message || 'erro desconhecido'));
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+    return;
+  }
+
+  if (btnRefresh) {
+    e.preventDefault();
+    await loadSolicitacoesPendentes();
+    return;
+  }
+});
+
+// Carrega solicitações quando a aba solicitacoes é ativada
+const originalRenderApp = renderApp;
 
 function renderCatalogDataTable(): string {
   // Collect all products
@@ -3173,7 +3343,7 @@ function attachEventListeners() {
       publishConfirmBtn.disabled = true;
       publishConfirmBtn.innerHTML = '⏳ Enviando solicitação...';
       try {
-        const res = await fetch('/api/regenerate', { method: 'POST' });
+        const res = await fetch('/api/prestador/solicitar-publicacao', { method: 'POST' });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.success === false) throw new Error(data.error || data.message || `HTTP ${res.status}`);
         showToast(data.message || 'Solicitação enviada ao prestador!');

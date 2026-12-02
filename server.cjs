@@ -709,6 +709,83 @@ app.post('/api/regenerate', requireAuth, async (req, res) => {
   }
 });
 
+// ── APIs Prestador (Solicitações de Publicação) ──
+// Marca um produto como pendente de publicação (chamado pelo lojista)
+// Se productId for enviado, marca apenas aquele produto; caso contrário, marca todos ativos mas não visíveis
+app.post('/api/prestador/solicitar-publicacao', requireAuth, async (req, res) => {
+  try {
+    if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
+    const { productId } = req.body || {};
+
+    let result;
+    if (productId) {
+      result = await supabase.from('products').update({ pending_publication: true }).eq('id', productId);
+    } else {
+      // Marca todos produtos ativos mas não visíveis ao cliente como pendentes
+      result = await supabase.from('products').update({ pending_publication: true }).eq('status', 'active').eq('visible_to_client', false);
+    }
+    if (result.error) throw result.error;
+
+    console.log('[Prestador] Solicitação de publicação enviada:', productId || 'todos os produtos');
+    return res.json({ success: true, message: 'Solicitação de publicação enviada ao prestador!' });
+  } catch (err) {
+    console.error('[Prestador] solicitar-publicacao:', err.message);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Aprova e publica um produto (chamado pelo prestador)
+app.post('/api/prestador/aprovar-publicacao', requireAuthPrestador, async (req, res) => {
+  try {
+    if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
+    const { productId } = req.body || {};
+    if (!productId) return res.status(400).json({ error: 'productId é obrigatório' });
+
+    // 1. Aprovar no Supabase: ativar e visível ao cliente, remover flag pendente
+    const { error } = await supabase.from('products').update({ status: 'active', visible_to_client: true, pending_publication: false }).eq('id', productId);
+    if (error) throw error;
+
+    // 2. Executar geração + build + git push (mesmo fluxo do /api/regenerate)
+    const result = await runGenerator();
+    try {
+      execSync('npm run build', { cwd: ROOT, stdio: 'pipe' });
+    } catch (buildErr) {
+      console.error('[Aprovar] build falhou:', buildErr.message);
+    }
+    try {
+      if (process.env.GITHUB_TOKEN) {
+        execSync(`git remote set-url origin https://x-access-token:${process.env.GITHUB_TOKEN}@github.com/odcolares/catalogo-centralizado.git`, { cwd: ROOT, stdio: 'pipe' });
+      }
+      execSync('git add catalog-public.json', { cwd: ROOT, stdio: 'pipe' });
+      execSync('git commit -m "chore: publica produto solicitado pelo lojista via prestador"', { cwd: ROOT, stdio: 'pipe' });
+      execSync('git push origin master', { cwd: ROOT, stdio: 'pipe' });
+      console.log('[Aprovar] catálogo commitado e enviado ao GitHub com sucesso.');
+    } catch (gitErr) {
+      console.error('[Aprovar] git push falhou:', gitErr.message);
+    }
+
+    console.log('[Prestador] Produto aprovado e publicado:', productId);
+    return res.json({ success: true, message: 'Produto aprovado e publicado com sucesso!', total: result?.total });
+  } catch (err) {
+    console.error('[Prestador] aprovar-publicacao:', err.message);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Listar solicitações pendentes de publicação (chamado pelo prestador)
+app.get('/api/prestador/solicitacoes-pendentes', requireAuthPrestador, async (req, res) => {
+  try {
+    if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
+    const { data, error } = await supabase.from('products').select('id, code, name, category_id, status, visible_to_client, pending_publication, updated_at, categories(name)').eq('pending_publication', true).order('updated_at', { ascending: false });
+    if (error) throw error;
+    return res.json({ success: true, solicitacoes: data || [] });
+  } catch (err) {
+    console.error('[Prestador] solicitacoes-pendentes:', err.message);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
@@ -721,10 +798,20 @@ app.use(express.static(OUT_DIR));
 app.use(express.static(path.join(ROOT, 'public')));
 
 // �� APIs Admin (Supabase CRUD) ��
-// Middleware: apenas lojista autenticado
+// Middleware: apenas usuário autenticado (lojista ou prestador)
 function requireAuth(req, res, next) {
   const user = getSessionUser(req);
   if (!user) return res.status(401).json({ error: 'Não autorizado' });
+  req.sessionUser = user;
+  next();
+}
+
+// Middleware: apenas prestador autenticado
+function requireAuthPrestador(req, res, next) {
+  const user = getSessionUser(req);
+  const prestadorUser = process.env.PRESTADOR_USER || parseEnvFile().PRESTADOR_USER || 'prestador';
+  if (!user) return res.status(401).json({ error: 'Não autorizado' });
+  if (!safeEqual(user, prestadorUser)) return res.status(403).json({ error: 'Apenas o prestador pode acessar este recurso' });
   req.sessionUser = user;
   next();
 }
