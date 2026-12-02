@@ -710,46 +710,97 @@ app.post('/api/regenerate', requireAuth, async (req, res) => {
 });
 
 // ── APIs Prestador (Solicitações de Publicação) ──
-const PENDING_FILE = path.join(ROOT, 'pending-publications.json');
+// Usa tabela publication_requests no Supabase (durável, multi-instância)
+// Substitui o arquivo efêmero pending-publications.json
 
-function readPending() {
-  try {
-    if (!fs.existsSync(PENDING_FILE)) return [];
-    const data = JSON.parse(fs.readFileSync(PENDING_FILE, 'utf8'));
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
-
-function writePending(ids) {
-  fs.writeFileSync(PENDING_FILE, JSON.stringify(ids, null, 2));
-}
-
-// Marca um produto como pendente de publicação (chamado pelo lojista)
-// Se productId for enviado, marca apenas aquele produto; caso contrário, marca todos ativos mas não visíveis
+// Marca produto(s) como pendente de publicação (chamado pelo lojista)
 app.post('/api/prestador/solicitar-publicacao', requireAuth, async (req, res) => {
   try {
-    const { productId } = req.body || {};
-    const pending = readPending();
+    if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
+    const { productId, productIds } = req.body || {};
 
-    if (productId) {
-      if (!pending.includes(productId)) pending.push(productId);
-    } else {
-      // Marca todos produtos ativos mas não visíveis ao cliente como pendentes
-      if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
-      const { data, error } = await supabase.from('products').select('id').eq('status', 'active').eq('visible_to_client', false);
-      if (error) throw error;
-      for (const p of (data || [])) {
-        if (!pending.includes(p.id)) pending.push(p.id);
+    const ids = productId ? [productId] : (Array.isArray(productIds) ? productIds : []);
+    if (ids.length === 0) return res.status(400).json({ error: 'Nenhum produto informado' });
+
+    const user = req.sessionUser || 'lojista';
+    const now = new Date().toISOString();
+    const created = [];
+
+    for (const id of ids) {
+      // Upsert: se já existe pendente para este produto, mantém; senão cria
+      const { data: existing } = await supabase
+        .from('publication_requests')
+        .select('id, status')
+        .eq('product_id', id)
+        .eq('status', 'pending')
+        .maybeSingle();
+
+      if (existing) {
+        created.push({ product_id: id, status: 'pending', note: 'Já estava pendente' });
+        continue;
       }
+
+      const { data, error } = await supabase
+        .from('publication_requests')
+        .insert([{ product_id: id, requested_by: user, status: 'pending', requested_at: now, created_at: now, updated_at: now }])
+        .select()
+        .single();
+      if (error) throw error;
+      created.push(data);
     }
 
-    writePending(pending);
-    console.log('[Prestador] Solicitação de publicação enviada:', productId || 'todos os produtos', 'total:', pending.length);
-    return res.json({ success: true, message: 'Solicitação de publicação enviada ao prestador!', total: pending.length });
+    console.log('[Prestador] Solicitação(ões) de publicação criada(s):', created.map(c => c.product_id));
+    return res.json({
+      success: true,
+      message: `${created.length} solicitação(ões) enviada(s) ao prestador!`,
+      requests: created,
+      total: created.length,
+    });
   } catch (err) {
     console.error('[Prestador] solicitar-publicacao:', err.message);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Listar solicitações pendentes de publicação (chamado pelo prestador)
+app.get('/api/prestador/solicitacoes-pendentes', requireAuthPrestador, async (req, res) => {
+  try {
+    if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
+
+    const { data, error } = await supabase
+      .from('publication_requests')
+      .select(`
+        id,
+        product_id,
+        requested_by,
+        requested_at,
+        status,
+        reviewed_by,
+        reviewed_at,
+        note,
+        products(id, code, name, category_id, status, visible_to_client, updated_at, categories(name))
+      `)
+      .eq('status', 'pending')
+      .order('requested_at', { ascending: false });
+
+    if (error) throw error;
+
+    const solicitacoes = (data || []).map(r => ({
+      id: r.product_id,
+      request_id: r.id,
+      code: r.products?.code || '',
+      name: r.products?.name || '',
+      category_id: r.products?.category_id || '',
+      status: r.products?.status || 'inactive',
+      visible_to_client: r.products?.visible_to_client || false,
+      requested_at: r.requested_at,
+      requested_by: r.requested_by,
+      category_name: r.products?.categories?.name || r.products?.category_id || '',
+    }));
+
+    return res.json({ success: true, solicitacoes, total: solicitacoes.length });
+  } catch (err) {
+    console.error('[Prestador] solicitacoes-pendentes:', err.message);
     return res.status(500).json({ success: false, error: err.message });
   }
 });
@@ -761,13 +812,23 @@ app.post('/api/prestador/aprovar-publicacao', requireAuthPrestador, async (req, 
     const { productId } = req.body || {};
     if (!productId) return res.status(400).json({ error: 'productId é obrigatório' });
 
-    // 1. Aprovar no Supabase: ativar e visível ao cliente
-    const { error } = await supabase.from('products').update({ status: 'active', visible_to_client: true }).eq('id', productId);
-    if (error) throw error;
+    const user = req.sessionUser || 'prestador';
+    const now = new Date().toISOString();
 
-    // 2. Remover da lista de pendentes
-    const pending = readPending().filter(id => id !== productId);
-    writePending(pending);
+    // 1. Marcar solicitação como aprovada
+    const { error: reqError } = await supabase
+      .from('publication_requests')
+      .update({ status: 'approved', reviewed_by: user, reviewed_at: now, updated_at: now })
+      .eq('product_id', productId)
+      .eq('status', 'pending');
+    if (reqError) throw reqError;
+
+    // 2. Ativar produto no Supabase (visível ao cliente)
+    const { error: prodError } = await supabase
+      .from('products')
+      .update({ status: 'active', visible_to_client: true, updated_by: user, updated_at: now })
+      .eq('id', productId);
+    if (prodError) throw prodError;
 
     // 3. Executar geração + build + git push (mesmo fluxo do /api/regenerate)
     const result = await runGenerator();
@@ -796,39 +857,27 @@ app.post('/api/prestador/aprovar-publicacao', requireAuthPrestador, async (req, 
   }
 });
 
-// Rejeita uma solicitação de publicação (remove da lista de pendentes, sem alterar o Supabase)
+// Rejeita uma solicitação de publicação (chamado pelo prestador)
 app.post('/api/prestador/rejeitar-publicacao', requireAuthPrestador, async (req, res) => {
   try {
+    if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
     const { productId } = req.body || {};
     if (!productId) return res.status(400).json({ error: 'productId é obrigatório' });
 
-    const pending = readPending().filter(id => id !== productId);
-    writePending(pending);
+    const user = req.sessionUser || 'prestador';
+    const now = new Date().toISOString();
+
+    const { error } = await supabase
+      .from('publication_requests')
+      .update({ status: 'rejected', reviewed_by: user, reviewed_at: now, updated_at: now })
+      .eq('product_id', productId)
+      .eq('status', 'pending');
+    if (error) throw error;
 
     console.log('[Prestador] Solicitação rejeitada:', productId);
     return res.json({ success: true, message: 'Solicitação rejeitada.' });
   } catch (err) {
     console.error('[Prestador] rejeitar-publicacao:', err.message);
-    return res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-// Listar solicitações pendentes de publicação (chamado pelo prestador)
-app.get('/api/prestador/solicitacoes-pendentes', requireAuthPrestador, async (req, res) => {
-  try {
-    if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
-    const pendingIds = readPending();
-    if (pendingIds.length === 0) {
-      return res.json({ success: true, solicitacoes: [] });
-    }
-
-    // Buscar detalhes dos produtos pendentes no Supabase
-    const { data, error } = await supabase.from('products').select('id, code, name, category_id, status, visible_to_client, updated_at, categories(name)').in('id', pendingIds).order('updated_at', { ascending: false });
-    if (error) throw error;
-
-    return res.json({ success: true, solicitacoes: data || [] });
-  } catch (err) {
-    console.error('[Prestador] solicitacoes-pendentes:', err.message);
     return res.status(500).json({ success: false, error: err.message });
   }
 });

@@ -310,7 +310,12 @@ function renderPublishConfirmModal(): string {
 
           <!-- Content -->
           <div class="p-5">
-            <p class="text-zinc-700 text-sm leading-relaxed">Publicar o catálogo agora? Isso regenera os arquivos (HTML, MD, JSON).</p>
+            <p class="text-zinc-700 text-sm leading-relaxed">
+              Enviar ${dirtyProducts.size} produto(s) para publicação? O prestador irá revisar e aprovar antes de disponibilizar ao cliente.
+            </p>
+            ${dirtyProducts.size > 0
+              ? `<p class="text-xs text-zinc-500 mt-2 font-medium">Produto(s): ${Array.from(dirtyProducts).join(', ')}</p>`
+              : ''}
           </div>
 
           <!-- Footer Actions -->
@@ -879,7 +884,7 @@ function renderApp() {
             </button>
             <button id="publish-btn"
                      class="inline-flex items-center justify-center gap-2 bg-amber-500 text-white hover:bg-amber-600 font-bold px-4 py-2.5 rounded-lg shadow transition text-sm whitespace-nowrap">
-               🚀 Publicar
+               🚀 Solicitar publicação
              </button>
 <span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold border border-emerald-200 shadow-sm">
               👤 Lojista
@@ -1120,6 +1125,8 @@ function renderPrestadorRelatorios(): string {
 
 let solicitacoesPendentes: any[] = [];
 let solicitacoesLoading = false;
+// Produtos editados pelo lojista que ainda precisam de publicação (chave = productId)
+const dirtyProducts = new Set<string>();
 
 async function loadSolicitacoesPendentes(): Promise<void> {
   try {
@@ -1279,8 +1286,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-// Carrega solicitações quando a aba solicitacoes é ativada
-const originalRenderApp = renderApp;
+// Carrega solicitações quando a aba solicitacoes é ativada (feito no handler de tabs acima)
 
 function renderCatalogDataTable(): string {
   // Collect all products
@@ -2907,6 +2913,10 @@ function attachEventListeners() {
     btn.addEventListener('click', () => {
       activeTab = btn.dataset.tab as any;
       renderApp();
+      // Carrega solicitações ao entrar na aba do prestador
+      if (perfil === 'prestador' && activeTab === 'solicitacoes') {
+        loadSolicitacoesPendentes();
+      }
     });
   });
 
@@ -3342,10 +3352,16 @@ function attachEventListeners() {
       publishConfirmBtn.disabled = true;
       publishConfirmBtn.innerHTML = '⏳ Enviando solicitação...';
       try {
-        const res = await fetch('/api/prestador/solicitar-publicacao', { method: 'POST' });
+        const productIds = Array.from(dirtyProducts);
+        const res = await fetch('/api/prestador/solicitar-publicacao', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ productIds }),
+        });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.success === false) throw new Error(data.error || data.message || `HTTP ${res.status}`);
-        showToast(data.message || 'Solicitação enviada ao prestador!');
+        showToast(data.message || `Solicitação de publicação enviada para ${productIds.length} produto(s)!`);
+        dirtyProducts.clear();
         closePublishConfirm();
       } catch (err) {
         showToast('Falha ao enviar solicitação de publicação.');
@@ -3517,8 +3533,8 @@ function attachEventListeners() {
         image_url: get('pm-image') || d.image_url || null,
         highlights: (get('pm-highlights') ? get('pm-highlights').split(',').map((s) => s.trim()).filter(Boolean) : (d.highlights || [])),
         tags: (get('pm-tags') ? get('pm-tags').split(',').map((s) => s.trim()).filter(Boolean) : (d.tags || [])),
-        status: 'active',
-        visible_to_client: true,
+        status: d.status || 'draft',
+        visible_to_client: d.visible_to_client !== undefined ? d.visible_to_client : false,
       };
       if (isNew) {
         // Gera ID único para o novo produto
@@ -3598,6 +3614,8 @@ function attachEventListeners() {
         }
 
         showToast(productModalEditingId ? 'Produto atualizado' : 'Produto criado');
+        // Marca produto como precisando de publicação (fluxo gerenciado)
+        dirtyProducts.add(productModalEditingId || data.id);
         closeProductModal();
       } catch (err: any) {
         console.error('[ProductModal] Erro ao salvar:', err?.message || err);
