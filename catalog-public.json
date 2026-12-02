@@ -16,22 +16,6 @@
       "icon": "⌚",
       "products": [
         {
-          "id": "d18s",
-          "code": "V13 Smart D18s",
-          "name": "Smartwatch D18s Bluetooth",
-          "price": 49.9,
-          "price_max": 129.9,
-          "highlights": [
-            "Design clássico",
-            "Diversas cores",
-            "Notificações básicas"
-          ],
-          "tags": [
-            "entrada"
-          ],
-          "enabled": false
-        },
-        {
           "id": "s11mini",
           "code": "Reloja1-2",
           "name": "Smart Watch S11 Mini",
@@ -161,6 +145,22 @@
           "tags": [
             "premium",
             "topo-de-linha"
+          ],
+          "enabled": true
+        },
+        {
+          "id": "d18s",
+          "code": "V13 Smart D18s",
+          "name": "Smartwatch D18s Bluetooth",
+          "price": 49.9,
+          "price_max": 129.9,
+          "highlights": [
+            "Design clássico",
+            "Diversas cores",
+            "Notificações básicas"
+          ],
+          "tags": [
+            "entrada"
           ],
           "enabled": true
         },
@@ -1003,24 +1003,6 @@
           "enabled": false
         },
         {
-          "id": "caixa-bass20",
-          "code": "R32 JBL P PRO 7",
-          "name": "Caixa Extra Bass 20W RGB",
-          "price": 249.9,
-          "highlights": [
-            "Estilo JBL",
-            "Grave potente",
-            "RGB"
-          ],
-          "tags": [
-            "premium",
-            "caixa-som",
-            "rgb"
-          ],
-          "image": "images/caixa-bass20.jpg",
-          "enabled": false
-        },
-        {
           "id": "caixa-300w",
           "code": "R87 EL-1144",
           "name": "Caixa 300W + 2 Mics + FM + USB",
@@ -1035,6 +1017,23 @@
             "premium",
             "caixa-som",
             "kit"
+          ],
+          "enabled": true
+        },
+        {
+          "id": "caixa-bass20",
+          "code": "R32 JBL P PRO 7",
+          "name": "Caixa Extra Bass 20W RGB",
+          "price": 209.9,
+          "highlights": [
+            "Estilo JBL",
+            "Grave potente",
+            "RGB"
+          ],
+          "tags": [
+            "premium",
+            "caixa-som",
+            "rgb"
           ],
           "enabled": true
         }
@@ -1546,14 +1545,14 @@
         {
           "id": "6ffee31e-f332-4c5e-ab77-88bac635d905",
           "code": "TESTE-001",
-          "name": "Teste Produto Browser 001",
-          "price": 60,
+          "name": "Teste",
+          "price": 99.9,
           "price_max": 65,
           "highlights": [
             "teste"
           ],
           "tags": [
-            "#teste001"
+            "teste"
           ],
           "image": "https://lojapapelex.vtexassets.com/arquivos/ids/247850/img-produto-teste--1-.png?v=638442279283370000",
           "enabled": true
@@ -1681,23 +1680,6 @@
           "enabled": false
         },
         {
-          "id": "sd-4gb",
-          "code": "A50 HM-M04",
-          "name": "Cartão Micro SD 4GB + Adaptador",
-          "price": 29.9,
-          "price_max": 39.9,
-          "highlights": [
-            "AGOLD/HMASTON",
-            "Com adaptador SD",
-            "4GB"
-          ],
-          "tags": [
-            "entrada",
-            "cartao-sd"
-          ],
-          "enabled": false
-        },
-        {
           "id": "sd-8gb-onex",
           "code": "A62 X-M-8GB",
           "name": "Cartão Micro SD 8GB ONE X + Adaptador",
@@ -1800,23 +1782,6 @@
           "enabled": false
         },
         {
-          "id": "otg-light-sd",
-          "code": "C47 PEI-CT09",
-          "name": "Adaptador OTG Lightning para Micro SD",
-          "price": 39.9,
-          "highlights": [
-            "Lê cartão SD no iPhone",
-            "OTG",
-            "Lightning"
-          ],
-          "tags": [
-            "entrada",
-            "otg",
-            "adaptador"
-          ],
-          "enabled": true
-        },
-        {
           "id": "adap-tc-hdmi",
           "code": "C73 AU-578",
           "name": "Adaptador Tipo-C para HDMI 4K + USB 3.0",
@@ -1874,10 +1839,44 @@
           "enabled": true
         },
         {
+          "id": "otg-light-sd",
+          "code": "C47 PEI-CT09",
+          "name": "Adaptador OTG Lightning para Micro SD",
+          "price": 39.9,
+          "highlights": [
+            "Lê cartão SD no iPhone",
+            "OTG",
+            "Lightning"
+          ],
+          "tags": [
+            "entrada",
+            "otg",
+            "adaptador"
+          ],
+          "enabled": false
+        },
+        {
+          "id": "sd-4gb",
+          "code": "A50 HM-M04",
+          "name": "Cartão Micro SD 4GB + Adaptador",
+          "price": 29.9,
+          "price_max": 39.9,
+          "highlights": [
+            "AGOLD/HMASTON",
+            "Com adaptador SD",
+            "4GB"
+          ],
+          "tags": [
+            "entrada",
+            "cartao-sd"
+          ],
+          "enabled": false
+        },
+        {
           "id": "hub-c-8em1",
           "code": "C29 HUB 8IN1",
           "name": "Adaptador Hub USB Tipo-C 8 em 1",
-          "price": 89.9,
+          "price": 99.9,
           "price_max": 119,
           "highlights": [
             "HDMI 4K",
