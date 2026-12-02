@@ -327,7 +327,7 @@ function renderPublishConfirmModal(): string {
               data-publish-confirm
               class="flex-1 sm:flex-none px-4 py-2.5 text-sm font-bold text-white bg-amber-500 hover:bg-amber-600 rounded-lg transition-colors shadow-sm"
             >
-              Publicar agora
+              Solicitar publicação
             </button>
           </div>
         </div>
@@ -1179,7 +1179,7 @@ function renderCatalogDataTable(): string {
         <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-zinc-100 text-zinc-500'}">${statusLabel}</span></td>
         <td class="p-3"><button type="button" data-pm-edit="${p.id}" class="px-2 py-1 text-[10px] font-bold text-[#0a8754] border border-[#0a8754] rounded hover:bg-emerald-50">Editar</button></td>
         <td class="p-3 text-center">
-          <button type="button" data-dt-toggle="${p.id}" class="${status === 'active' ? 'text-red-600 hover:text-red-800' : 'text-emerald-600 hover:text-emerald-800'} font-bold" title="${status === 'active' ? 'Desativar' : 'Reativar'}">${status === 'active' ? '⏸️' : '▶️'}</button>
+          <button type="button" data-dt-toggle="${p.id}" disabled class="opacity-50 cursor-not-allowed font-bold text-zinc-400" title="Controle do prestador — solicite via 'Solicitar publicação'">${status === 'active' ? '⏸️' : '▶️'}</button>
         </td>
       </tr>`;
   }).join('');
@@ -3155,35 +3155,9 @@ function attachEventListeners() {
 
   const productToggleConfirmBtn = document.querySelector<HTMLButtonElement>('[data-product-toggle-confirm]');
   if (productToggleConfirmBtn) {
-    productToggleConfirmBtn.addEventListener('click', async () => {
-      const id = productToggleConfirmBtn.dataset.productToggleId || '';
-      if (!id || !productToggleConfirm) return;
-      const { isActive, name } = productToggleConfirm;
-      const originalLabel = productToggleConfirmBtn.innerHTML;
-      productToggleConfirmBtn.disabled = true;
-      productToggleConfirmBtn.innerHTML = '⏳ Processando...';
-      try {
-        const res = await fetch(`/api/admin/products/${id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: isActive ? 'discontinued' : 'active' }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
-        // Update in-memory catalog (toggle)
-        for (const cat of catalog.categories) {
-          const idx = cat.products.findIndex((p) => p.id === id);
-          if (idx >= 0) { cat.products[idx].enabled = !isActive; break; }
-        }
-        showToast(isActive ? 'Produto desativado com sucesso.' : 'Produto reativado com sucesso.');
-        closeProductToggleConfirm();
-      } catch (err: any) {
-        console.error('[Toggle] Erro:', err?.message || err);
-        showToast(`Falha ao ${isActive ? 'desativar' : 'reativar'} produto: ${err?.message || 'erro desconhecido'}`);
-      } finally {
-        productToggleConfirmBtn.disabled = false;
-        productToggleConfirmBtn.innerHTML = originalLabel;
-      }
+    productToggleConfirmBtn.addEventListener('click', () => {
+      showToast('Ativação/desativação de produto é controlada pelo prestador. Use "Solicitar publicação".');
+      closeProductToggleConfirm();
     });
   }
 
@@ -3191,28 +3165,28 @@ function attachEventListeners() {
   if (publishConfirmBtn) {
     publishConfirmBtn.addEventListener('click', async () => {
       const publishBtn = document.getElementById('publish-btn') as HTMLButtonElement | null;
-      const originalHtml = publishBtn?.innerHTML || '🚀 Publicar';
+      const originalHtml = publishBtn?.innerHTML || '🚀 Solicitar publicação';
       if (publishBtn) {
         publishBtn.disabled = true;
-        publishBtn.innerHTML = '⏳ Publicando...';
+        publishBtn.innerHTML = '⏳ Enviando solicitação...';
       }
       publishConfirmBtn.disabled = true;
-      publishConfirmBtn.innerHTML = '⏳ Publicando...';
+      publishConfirmBtn.innerHTML = '⏳ Enviando solicitação...';
       try {
         const res = await fetch('/api/regenerate', { method: 'POST' });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.success === false) throw new Error(data.error || data.message || `HTTP ${res.status}`);
-        showToast(data.message || 'Catálogo publicado com sucesso!');
+        showToast(data.message || 'Solicitação enviada ao prestador!');
         closePublishConfirm();
       } catch (err) {
-        showToast('Falha ao publicar catálogo.');
+        showToast('Falha ao enviar solicitação de publicação.');
       } finally {
         if (publishBtn) {
           publishBtn.disabled = false;
           publishBtn.innerHTML = originalHtml;
         }
         publishConfirmBtn.disabled = false;
-        publishConfirmBtn.innerHTML = 'Publicar agora';
+        publishConfirmBtn.innerHTML = 'Solicitar publicação';
       }
     });
   }

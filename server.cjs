@@ -690,7 +690,19 @@ app.post('/api/regenerate', requireAuth, async (req, res) => {
     } catch (buildErr) {
       console.error('[Regenerate] build falhou:', buildErr.message);
     }
-    res.json({ success: true, message: 'Catálogo gerado e publicado com sucesso!', total: result?.total });
+    // Commit e push do catalog-public.json para o GitHub → dispara deploy no Render
+    try {
+      if (process.env.GITHUB_TOKEN) {
+        execSync(`git remote set-url origin https://x-access-token:${process.env.GITHUB_TOKEN}@github.com/odcolares/catalogo-centralizado.git`, { cwd: ROOT, stdio: 'pipe' });
+      }
+      execSync('git add catalog-public.json', { cwd: ROOT, stdio: 'pipe' });
+      execSync('git commit -m "chore: publica catálogo atualizado via POST /api/regenerate"', { cwd: ROOT, stdio: 'pipe' });
+      execSync('git push origin master', { cwd: ROOT, stdio: 'pipe' });
+      console.log('[Regenerate] catálogo commitado e enviado ao GitHub com sucesso.');
+    } catch (gitErr) {
+      console.error('[Regenerate] git push falhou:', gitErr.message);
+    }
+    res.json({ success: true, message: 'Catálogo gerado e enviado para publicação no GitHub/Render.', total: result?.total });
   } catch (err) {
     console.error('[Regenerate] erro:', err.message);
     res.status(500).json({ success: false, error: err.message });
