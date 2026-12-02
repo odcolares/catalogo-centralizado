@@ -1396,23 +1396,6 @@
           "enabled": false
         },
         {
-          "id": "cabo-otg-v8",
-          "code": "C50 OTG V8",
-          "name": "Cabo Adaptador Micro USB OTG",
-          "price": 9.9,
-          "highlights": [
-            "Conecta pendrive/mouse no celular",
-            "OTG",
-            "Micro USB"
-          ],
-          "tags": [
-            "entrada",
-            "cabo",
-            "otg"
-          ],
-          "enabled": false
-        },
-        {
           "id": "cabo-retra",
           "code": "Vários",
           "name": "Cabo Retrátil USB-C/Lightning Display LED",
@@ -1509,6 +1492,23 @@
           "tags": [
             "entrada",
             "suporte"
+          ],
+          "enabled": true
+        },
+        {
+          "id": "cabo-otg-v8",
+          "code": "C50 OTG V8",
+          "name": "Cabo Adaptador Micro USB OTG",
+          "price": 19.9,
+          "highlights": [
+            "Conecta pendrive/mouse no celular",
+            "OTG",
+            "Micro USB"
+          ],
+          "tags": [
+            "entrada",
+            "cabo",
+            "otg"
           ],
           "enabled": true
         },
