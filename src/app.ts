@@ -840,6 +840,11 @@ function renderApp() {
 
   const cartQty = cartCount();
 
+  // Classe do botão de solicitação de publicação (desabilitado se não houver produtos editados)
+  const publishBtnClass = dirtyProducts.size > 0
+    ? 'bg-amber-500 text-white hover:bg-amber-600'
+    : 'bg-zinc-300 text-zinc-500 cursor-not-allowed';
+
   app.innerHTML = `
     <!-- Header -->
     <header class="site-header text-white shadow-md print:hidden"${revealAttr}>
@@ -883,7 +888,8 @@ function renderApp() {
               ${showCostMargins ? '👁️ Ocultar Custos/Margens' : '📈 Exibir Custos/Margens'}
             </button>
             <button id="publish-btn"
-                     class="inline-flex items-center justify-center gap-2 bg-amber-500 text-white hover:bg-amber-600 font-bold px-4 py-2.5 rounded-lg shadow transition text-sm whitespace-nowrap">
+                     class="inline-flex items-center justify-center gap-2 font-bold px-4 py-2.5 rounded-lg shadow transition text-sm whitespace-nowrap " + publishBtnClass
+                     ${dirtyProducts.size === 0 ? 'disabled title="Nenhum produto editado para solicitar publicação"' : ''}>
                🚀 Solicitar publicação
              </button>
 <span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold border border-emerald-200 shadow-sm">
@@ -3143,6 +3149,10 @@ function attachEventListeners() {
   const publishBtn = document.getElementById('publish-btn') as HTMLButtonElement | null;
   if (publishBtn) {
     publishBtn.addEventListener('click', () => {
+      if (dirtyProducts.size === 0) {
+        showToast('Nenhum produto editado para solicitar publicação.');
+        return;
+      }
       openPublishConfirm();
     });
   }
@@ -3353,6 +3363,11 @@ function attachEventListeners() {
       publishConfirmBtn.innerHTML = '⏳ Enviando solicitação...';
       try {
         const productIds = Array.from(dirtyProducts);
+        if (productIds.length === 0) {
+          showToast('Nenhum produto para solicitar publicação.');
+          closePublishConfirm();
+          return;
+        }
         const res = await fetch('/api/prestador/solicitar-publicacao', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
