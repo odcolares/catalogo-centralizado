@@ -1255,11 +1255,10 @@ document.addEventListener('click', async (e) => {
     btn.innerHTML = '⏳...';
     try {
       const jsonHeaders = { 'Content-Type': 'application/json' };
-      // Rejeitar: apenas remove a flag pending_publication, mantendo o produto como está
-      const res = await fetch('/api/admin/products/' + productId, {
-        method: 'PUT',
+      const res = await fetch('/api/prestador/rejeitar-publicacao', {
+        method: 'POST',
         headers: jsonHeaders,
-        body: JSON.stringify({ pending_publication: false }),
+        body: JSON.stringify({ productId }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       showToast('Solicitação rejeitada.');
