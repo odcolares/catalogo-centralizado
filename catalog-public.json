@@ -738,6 +738,22 @@
       "icon": "🔊",
       "products": [
         {
+          "id": "caixa-100w",
+          "code": "R71 EL-1132",
+          "name": "Caixa 100W Bluetooth Portátil",
+          "price": 219.9,
+          "highlights": [
+            "Alta potência",
+            "Festas/externo",
+            "Bluetooth"
+          ],
+          "tags": [
+            "premium",
+            "caixa-som"
+          ],
+          "enabled": false
+        },
+        {
           "id": "tvbox-tomate",
           "code": "MCD-121",
           "name": "Smart TV Box Tomate Android 4K",
@@ -889,37 +905,22 @@
           "enabled": true
         },
         {
-          "id": "caixa-karaoke",
-          "code": "R25 KA-8195",
-          "name": "Caixa Karaokê LED + 1 Microfone",
-          "price": 99.9,
-          "highlights": [
-            "LED",
-            "Microfone",
-            "Portátil"
-          ],
-          "tags": [
-            "intermediario",
-            "caixa-som",
-            "karaoke"
-          ],
-          "enabled": false
-        },
-        {
-          "id": "caixa-100w",
-          "code": "R71 EL-1132",
-          "name": "Caixa 100W Bluetooth Portátil",
-          "price": 219.9,
+          "id": "caixa-300w",
+          "code": "R87 EL-1144",
+          "name": "Caixa 300W + 2 Mics + FM + USB",
+          "price": 799,
+          "price_max": 899,
           "highlights": [
             "Alta potência",
-            "Festas/externo",
-            "Bluetooth"
+            "2 mics sem fio",
+            "FM + USB"
           ],
           "tags": [
             "premium",
-            "caixa-som"
+            "caixa-som",
+            "kit"
           ],
-          "enabled": false
+          "enabled": true
         },
         {
           "id": "vent-mesa",
@@ -1003,20 +1004,19 @@
           "enabled": false
         },
         {
-          "id": "caixa-300w",
-          "code": "R87 EL-1144",
-          "name": "Caixa 300W + 2 Mics + FM + USB",
-          "price": 799,
-          "price_max": 899,
+          "id": "caixa-karaoke",
+          "code": "R25 KA-8195",
+          "name": "Caixa Karaokê LED + 1 Microfone",
+          "price": 99.9,
           "highlights": [
-            "Alta potência",
-            "2 mics sem fio",
-            "FM + USB"
+            "LED",
+            "Microfone",
+            "Portátil"
           ],
           "tags": [
-            "premium",
+            "intermediario",
             "caixa-som",
-            "kit"
+            "karaoke"
           ],
           "enabled": true
         },
