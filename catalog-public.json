@@ -1150,22 +1150,6 @@
           "enabled": false
         },
         {
-          "id": "cam-digital",
-          "code": "Estudante",
-          "name": "Câmera Digital 4K com Zoom",
-          "price": 199.9,
-          "highlights": [
-            "48MP",
-            "Zoom",
-            "Tela flip 180°"
-          ],
-          "tags": [
-            "premium",
-            "camera-digital"
-          ],
-          "enabled": false
-        },
-        {
           "id": "cam-acao",
           "code": "J10 D800",
           "name": "Câmera de Ação Esportes 4K",
@@ -1229,6 +1213,22 @@
           "tags": [
             "entrada",
             "carregador-veicular"
+          ],
+          "enabled": false
+        },
+        {
+          "id": "cam-digital",
+          "code": "Estudante",
+          "name": "Câmera Digital 4K com Zoom",
+          "price": 179.9,
+          "highlights": [
+            "48MP",
+            "Zoom",
+            "Tela flip 180°"
+          ],
+          "tags": [
+            "premium",
+            "camera-digital"
           ],
           "enabled": false
         }
@@ -1412,6 +1412,23 @@
           "enabled": false
         },
         {
+          "id": "cabo-otg-v8",
+          "code": "C50 OTG V8",
+          "name": "Cabo Adaptador Micro USB OTG",
+          "price": 9.9,
+          "highlights": [
+            "Conecta pendrive/mouse no celular",
+            "OTG",
+            "Micro USB"
+          ],
+          "tags": [
+            "entrada",
+            "cabo",
+            "otg"
+          ],
+          "enabled": true
+        },
+        {
           "id": "sup-mesa",
           "code": "F24",
           "name": "Suporte Universal Mesa Dobrável",
@@ -1492,23 +1509,6 @@
           "tags": [
             "entrada",
             "suporte"
-          ],
-          "enabled": true
-        },
-        {
-          "id": "cabo-otg-v8",
-          "code": "C50 OTG V8",
-          "name": "Cabo Adaptador Micro USB OTG",
-          "price": 19.9,
-          "highlights": [
-            "Conecta pendrive/mouse no celular",
-            "OTG",
-            "Micro USB"
-          ],
-          "tags": [
-            "entrada",
-            "cabo",
-            "otg"
           ],
           "enabled": true
         },
@@ -1680,6 +1680,23 @@
           "enabled": false
         },
         {
+          "id": "adap-tc-hdmi",
+          "code": "C73 AU-578",
+          "name": "Adaptador Tipo-C para HDMI 4K + USB 3.0",
+          "price": 59.9,
+          "highlights": [
+            "MacBook Air/Pro",
+            "Saída 4K",
+            "USB 3.0"
+          ],
+          "tags": [
+            "intermediario",
+            "adaptador",
+            "type-c"
+          ],
+          "enabled": true
+        },
+        {
           "id": "sd-8gb-onex",
           "code": "A62 X-M-8GB",
           "name": "Cartão Micro SD 8GB ONE X + Adaptador",
@@ -1782,23 +1799,6 @@
           "enabled": false
         },
         {
-          "id": "adap-tc-hdmi",
-          "code": "C73 AU-578",
-          "name": "Adaptador Tipo-C para HDMI 4K + USB 3.0",
-          "price": 49.9,
-          "highlights": [
-            "MacBook Air/Pro",
-            "Saída 4K",
-            "USB 3.0"
-          ],
-          "tags": [
-            "intermediario",
-            "adaptador",
-            "type-c"
-          ],
-          "enabled": true
-        },
-        {
           "id": "hub-ugreen-4",
           "code": "BM-8640",
           "name": "Hub 4 em 1 Ugreen USB-C 4x USB 3.0",
@@ -1876,7 +1876,7 @@
           "id": "hub-c-8em1",
           "code": "C29 HUB 8IN1",
           "name": "Adaptador Hub USB Tipo-C 8 em 1",
-          "price": 99.9,
+          "price": 89.9,
           "price_max": 119,
           "highlights": [
             "HDMI 4K",
