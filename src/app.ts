@@ -51,6 +51,10 @@ async function fetchUserRole(): Promise<void> {
       perfil = (data.role === 'prestador' || data.role === 'lojista' || data.role === 'cliente')
         ? data.role as Perfil
         : 'lojista';
+      if (perfil === 'prestador') {
+        const lojistaOnlyTabs = new Set(['catalog', 'table', 'engajamento']);
+        if (lojistaOnlyTabs.has(activeTab)) activeTab = 'gestao';
+      }
       renderApp(); // re-renderiza após detectar o papel
     } else {
       // 401/unauthenticated — resetar perfil
@@ -702,8 +706,14 @@ let totalProducts = 0;
 // Chamado pelo entry (cliente ou lojista): injeta dados, define o perfil e monta a UI
 export function initApp(data: CatalogData, p: Perfil): void {
   catalog = data;
-  perfil = p;
-  activeTab = perfil === 'prestador' ? 'gestao' : 'catalog';
+  if (userRole === 'prestador' || perfil === 'prestador') {
+    perfil = 'prestador';
+    const lojistaOnlyTabs = new Set(['catalog', 'table', 'engajamento']);
+    if (lojistaOnlyTabs.has(activeTab)) activeTab = 'gestao';
+  } else {
+    perfil = p;
+    activeTab = perfil === 'prestador' ? 'gestao' : 'catalog';
+  }
   totalProducts = catalog.categories.reduce(
     (acc, c) => acc + c.products.filter(isEnabled).length,
     0
