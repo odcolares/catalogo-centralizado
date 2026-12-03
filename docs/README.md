@@ -50,12 +50,16 @@ O catálogo do cliente é gerado a partir do Supabase via `generator.cjs` e salv
 
 ### Fluxo de atualização do catálogo
 
-1. Lojista cadastra/edita produtos no painel (`/lojista`) — dados vão para o Supabase
-2. Lojista clica em **🚀 Publicar** — dispara `POST /api/regenerate`, que roda `generator.cjs` no servidor do Render
-3. O novo `catalog-public.json` é gerado com os produtos atualizados (ativos, `visible_to_client=true`, `price>0`, `highlights`/`tags` não vazios)
-4. O lojista deve **commitar e fazer push** do `catalog-public.json` atualizado para o GitHub
-5. O Render faz **auto-deploy** (`autoDeploy: true` no `render.yaml`) e incorpora o novo JSON no bundle do cliente
-6. O cliente acessa o app e **atualiza a página** para ver os produtos novos
+Fluxo detalhado: [`FLUXO-ATUALIZACAO-PRODUTOS.md`](./FLUXO-ATUALIZACAO-PRODUTOS.md).
+
+1. Lojista cadastra/edita produto no painel (`/lojista`) e salva — conteúdo vai para o Supabase
+2. O salvamento registra uma solicitação em `publication_requests` com `requested_action` (`publish`/`activate`/`deactivate`/`update`) e exibe popup de confirmação
+3. Prestador revisa em **Solicitações** e aprova/rejeita
+4. Na aprovação, o backend aplica a ação no produto, roda `generator.cjs`, `npm run build` e faz git add/commit/push do `catalog-public.json`
+5. O Render faz **auto-deploy** e incorpora o novo JSON no bundle do cliente
+6. O cliente atualiza a página (`Ctrl+F5`) para ver as mudanças
+
+> Painel lojista/prestador carrega catálogo vivo via `GET /api/admin/catalog` (fallback para JSON estático), evitando dados obsoletos após refresh em ambiente local.
 
 ### Build no Render (`render.yaml`)
 

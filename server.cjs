@@ -1059,6 +1059,49 @@ app.get('/api/admin/products/export', requireAuth, async (req, res) => {
     }
   });
 
+// GET /api/admin/catalog — catálogo completo para painel lojista/prestador
+// Retorna o mesmo shape do CatalogData usado no frontend, com todos os produtos.
+app.get('/api/admin/catalog', requireAuth, async (req, res) => {
+  try {
+    if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
+    const { data: cats, error: catErr } = await supabase.from('categories').select('*').order('sort_order');
+    if (catErr) throw catErr;
+    const { data: prods, error: prodErr } = await supabase.from('products').select('*');
+    if (prodErr) throw prodErr;
+
+    let store = { name: '', city: '', delivery: '', warranty: '', payment: '', whatsapp: '' };
+    try {
+      const local = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog-data.json'), 'utf8'));
+      if (local && local.store) store = local.store;
+    } catch {}
+
+    const categories = (cats || []).map((c) => ({
+      id: c.id,
+      name: c.name,
+      icon: c.icon || '📦',
+      products: (prods || [])
+        .filter((p) => p.category_id === c.id)
+        .map((p) => ({
+          id: p.id,
+          code: p.code,
+          name: p.name,
+          cost: Number(p.cost) || 0,
+          price: Number(p.price) || 0,
+          price_max: p.price_max != null ? Number(p.price_max) : undefined,
+          highlights: Array.isArray(p.highlights) ? p.highlights : [],
+          tags: Array.isArray(p.tags) ? p.tags : [],
+          image: p.image_url || undefined,
+          enabled: p.status === 'active' && p.visible_to_client !== false,
+        })),
+    }));
+
+    return res.json({ store, categories });
+  } catch (err) {
+    console.error('[Admin] GET catalog:', err.message);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 // GET /api/admin/products/:id — detalhe
 app.get('/api/admin/products/:id', requireAuth, async (req, res) => {
   try {
