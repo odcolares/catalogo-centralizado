@@ -91,9 +91,12 @@ let productModalData: any = {};
 
 // Info Modals (Entrega, Garantia, Pagamento)
 let infoModalOpen: 'entrega' | 'garantia' | 'pagamento' | null = null;
-let publishConfirmOpen = false;
 let productToggleConfirm: { id: string; isActive: boolean; name: string } | null = null;
 let clearCartConfirmOpen = false;
+let operationSuccess: { tone: 'success' | 'warning'; title: string; subtitle: string; message: string } | null = null;
+let historyLojista: any[] = [];
+let historyPrestador: any[] = [];
+let historyLoadedOnce = false;
 
 // DataTable (Vitrine lojista)
 let catalogDtSortCol: string = 'name';
@@ -275,64 +278,91 @@ function closeInfoModal(): void {
   renderApp();
 }
 
-function openPublishConfirm(): void {
-  publishConfirmOpen = true;
+function openOperationSuccess(payload: { tone: 'success' | 'warning'; title: string; subtitle: string; message: string }): void {
+  operationSuccess = payload;
   renderApp();
 }
 
-function closePublishConfirm(): void {
-  publishConfirmOpen = false;
+function closeOperationSuccess(): void {
+  operationSuccess = null;
   renderApp();
 }
 
-function renderPublishConfirmModal(): string {
-  if (!publishConfirmOpen) return '';
+// Funções de Histórico de Publicação
+async function loadPublicationHistory(opts: { reRender?: boolean } = {}): Promise<void> {
+  const reRender = opts.reRender !== false;
+  try {
+    // Busca histórico para lojista (apenas suas solicitações)
+    const resLojista = await fetch('/api/publication-history?profile=lojista', {
+      headers: { 'Content-Type': 'application/json' },
+    });
+    const dataLojista = await resLojista.json().catch(() => ({}));
+    if (dataLojista.success) {
+      historyLojista = dataLojista.historico || [];
+    } else if (resLojista.status === 500) {
+      console.error('[Publication] /api/publication-history (lojista) falhou:', dataLojista.error);
+    }
+
+    // Busca histórico para prestador (todas as solicitações)
+    const resPrestador = await fetch('/api/publication-history?profile=prestador', {
+      headers: { 'Content-Type': 'application/json' },
+    });
+    const dataPrestador = await resPrestador.json().catch(() => ({}));
+    if (dataPrestador.success) {
+      historyPrestador = dataPrestador.historico || [];
+    }
+  } catch (err) {
+    console.error('[Publication] Erro ao carregar histórico:', err);
+    showToast('Falha ao carregar histórico de publicação.');
+  } finally {
+    historyLoadedOnce = true;
+    // Re-renderiza para exibir os dados do histórico recém-carregados
+    if (reRender) renderApp();
+  }
+}
+
+function renderOperationSuccessModal(): string {
+  if (!operationSuccess) return '';
+  const { tone, title, subtitle, message } = operationSuccess;
+  const isSuccess = tone === 'success';
+  const icon = isSuccess ? '✅' : '⚠️';
+  const iconClass = isSuccess ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600';
+  const buttonClass = isSuccess ? 'bg-[#0a8754] hover:bg-emerald-700' : 'bg-amber-500 hover:bg-amber-600';
+
   return `
     <div
       class="info-modal-overlay fixed inset-0 bg-black/40 z-50 backdrop-blur-sm animate-info-fade-in"
-      data-close-publish-confirm
+      data-close-operation-success
       role="dialog"
       aria-modal="true"
-      aria-labelledby="publish-confirm-title"
+      aria-labelledby="operation-success-title"
     >
       <div class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md mx-4 z-51">
         <div class="bg-white rounded-2xl shadow-2xl overflow-hidden border border-zinc-100 animate-info-slide-up">
           <!-- Header -->
           <div class="flex items-center gap-3 px-5 py-4 border-b border-zinc-100 bg-gradient-to-r from-zinc-50 to-white">
-            <div class="flex items-center justify-center w-11 h-11 rounded-xl bg-amber-50 text-amber-600 shadow-sm">
-              <span class="text-xl">🚀</span>
+            <div class="flex items-center justify-center w-11 h-11 rounded-xl ${iconClass} shadow-sm">
+              <span class="text-xl">${icon}</span>
             </div>
             <div>
-              <h3 id="publish-confirm-title" class="text-lg font-bold text-zinc-900">Publicar catálogo</h3>
-              <p class="text-xs text-zinc-500 font-medium">Regeneração dos arquivos</p>
+              <h3 id="operation-success-title" class="text-lg font-bold text-zinc-900">${escapeHtml(title)}</h3>
+              <p class="text-xs text-zinc-500 font-medium">${escapeHtml(subtitle)}</p>
             </div>
           </div>
 
           <!-- Content -->
           <div class="p-5">
-            <p class="text-zinc-700 text-sm leading-relaxed">
-              Enviar ${dirtyProducts.size} produto(s) para publicação? O prestador irá revisar e aprovar antes de disponibilizar ao cliente.
-            </p>
-            ${dirtyProducts.size > 0
-              ? `<p class="text-xs text-zinc-500 mt-2 font-medium">Produto(s): ${Array.from(dirtyProducts).join(', ')}</p>`
-              : ''}
+            <p class="text-zinc-700 text-sm leading-relaxed">${escapeHtml(message)}</p>
           </div>
 
-          <!-- Footer Actions -->
-          <div class="px-5 py-4 border-t border-zinc-100 bg-zinc-50/50 flex items-center justify-end gap-2">
+          <!-- Footer -->
+          <div class="px-5 py-4 border-t border-zinc-100 bg-zinc-50/50 flex items-center justify-end">
             <button
               type="button"
-              data-close-publish-confirm
-              class="flex-1 sm:flex-none px-4 py-2.5 text-sm font-semibold text-zinc-600 hover:text-zinc-900 transition-colors"
+              data-close-operation-success
+              class="w-full sm:w-auto px-5 py-2.5 text-sm font-bold text-white ${buttonClass} rounded-lg transition-colors shadow-sm"
             >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              data-publish-confirm
-              class="flex-1 sm:flex-none px-4 py-2.5 text-sm font-bold text-white bg-amber-500 hover:bg-amber-600 rounded-lg transition-colors shadow-sm"
-            >
-              Solicitar publicação
+              Entendi
             </button>
           </div>
         </div>
@@ -840,11 +870,6 @@ function renderApp() {
 
   const cartQty = cartCount();
 
-  // Classe do botão de solicitação de publicação (desabilitado se não houver produtos editados)
-  const publishBtnClass = dirtyProducts.size > 0
-    ? 'bg-amber-500 text-white hover:bg-amber-600'
-    : 'bg-zinc-300 text-zinc-500 cursor-not-allowed';
-
   app.innerHTML = `
     <!-- Header -->
     <header class="site-header text-white shadow-md print:hidden"${revealAttr}>
@@ -882,16 +907,15 @@ function renderApp() {
                       class="nav-tab inline-flex items-center justify-center gap-2 font-bold px-4 py-2.5 rounded-lg shadow transition text-sm whitespace-nowrap ${activeTab === 'engagement' ? 'bg-[#0a8754] text-white shadow-sm' : 'bg-white text-[#0a8754] hover:bg-emerald-50'}" data-tab="engagement" data-perfil="lojista">
                 📈 Engajamento
               </button>
+            <button type="button"
+                      class="nav-tab inline-flex items-center justify-center gap-2 font-bold px-4 py-2.5 rounded-lg shadow transition text-sm whitespace-nowrap ${activeTab === 'historico' ? 'bg-[#0a8754] text-white shadow-sm' : 'bg-white text-[#0a8754] hover:bg-emerald-50'}" data-tab="historico" data-perfil="lojista">
+                📜 Histórico
+              </button>
             </div>
             <button id="toggle-margins-btn"
                     class="inline-flex items-center justify-center gap-2 bg-white text-[#0a8754] hover:bg-emerald-50 font-bold px-4 py-2.5 rounded-lg shadow transition text-sm whitespace-nowrap">
               ${showCostMargins ? '👁️ Ocultar Custos/Margens' : '📈 Exibir Custos/Margens'}
             </button>
-            <button id="publish-btn"
-                     class="inline-flex items-center justify-center gap-2 font-bold px-4 py-2.5 rounded-lg shadow transition text-sm whitespace-nowrap " + publishBtnClass
-                     ${dirtyProducts.size === 0 ? 'disabled title="Nenhum produto editado para solicitar publicação"' : ''}>
-               🚀 Solicitar publicação
-             </button>
 <span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold border border-emerald-200 shadow-sm">
               👤 Lojista
             </span>
@@ -917,6 +941,10 @@ function renderApp() {
               <button type="button"
                       class="nav-tab inline-flex items-center justify-center gap-2 font-bold px-4 py-2.5 rounded-lg shadow transition text-sm whitespace-nowrap ${activeTab === 'solicitacoes' ? 'bg-[#0a8754] text-white shadow-sm' : 'bg-white text-[#0a8754] hover:bg-emerald-50'}" data-tab="solicitacoes" data-perfil="prestador">
                 📋 Solicitações
+              </button>
+            <button type="button"
+                      class="nav-tab inline-flex items-center justify-center gap-2 font-bold px-4 py-2.5 rounded-lg shadow transition text-sm whitespace-nowrap ${activeTab === 'historico' ? 'bg-[#0a8754] text-white shadow-sm' : 'bg-white text-[#0a8754] hover:bg-emerald-50'}" data-tab="historico" data-perfil="prestador">
+                📜 Histórico
               </button>
             </div>
             <span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-amber-100 text-amber-900 text-[10px] font-bold border border-amber-200 shadow-sm">
@@ -976,8 +1004,8 @@ function renderApp() {
     <!-- Info Modals -->
     ${renderInfoModal()}
 
-    <!-- Publish Confirm Modal -->
-    ${renderPublishConfirmModal()}
+    <!-- Operation Success Modal -->
+    ${renderOperationSuccessModal()}
 
     <!-- Product Toggle Confirm Modal -->
     ${renderProductToggleConfirmModal()}
@@ -996,7 +1024,7 @@ function renderApp() {
   const nextDetailBody = document.getElementById('product-detail-body');
   if (nextDetailBody) nextDetailBody.scrollTop = detailScroll;
 
-  document.body.style.overflow = cartOpen || detailOpen || infoModalOpen || publishConfirmOpen || productToggleConfirm || clearCartConfirmOpen ? 'hidden' : '';
+  document.body.style.overflow = cartOpen || detailOpen || infoModalOpen || productToggleConfirm || clearCartConfirmOpen || operationSuccess ? 'hidden' : '';
 
   attachEventListeners();
 }
@@ -1007,16 +1035,14 @@ function renderTabContent(filtered: { category: Category; product: Product }[]):
     if (activeTab === 'sync') return renderPrestadorSync();
     if (activeTab === 'relatorios') return renderPrestadorRelatorios();
     if (activeTab === 'solicitacoes') return renderPrestadorSolicitacoes();
+    if (activeTab === 'historico') return renderPublicationHistory(historyPrestador, 'prestador');
     return renderPrestadorGestao(); // default
   }
-  if (activeTab === 'catalog' && perfil === 'lojista') {
-    return renderCatalogDataTable();
-  }
-  if (activeTab === 'table' && perfil === 'lojista') {
-    return renderTableView();
-  }
-  if (activeTab === 'engagement' && perfil === 'lojista') {
-    return renderEngagementView();
+  if (perfil === 'lojista') {
+    if (activeTab === 'catalog') return renderCatalogDataTable();
+    if (activeTab === 'table') return renderTableView();
+    if (activeTab === 'engagement') return renderEngagementView();
+    if (activeTab === 'historico') return renderPublicationHistory(historyLojista, 'lojista');
   }
   return renderCatalogView(filtered);
 }
@@ -1131,8 +1157,6 @@ function renderPrestadorRelatorios(): string {
 
 let solicitacoesPendentes: any[] = [];
 let solicitacoesLoading = false;
-// Produtos editados pelo lojista que ainda precisam de publicação (chave = productId)
-const dirtyProducts = new Set<string>();
 
 async function loadSolicitacoesPendentes(): Promise<void> {
   try {
@@ -1178,15 +1202,21 @@ function renderPrestadorSolicitacoes(): string {
   }
 
   const rows = items.map((p: any) => {
-    const catName = p.categories?.name || p.category_id || '';
+    const catName = p.category_name || p.categories?.name || p.category_id || '';
     const statusBadge = p.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-zinc-100 text-zinc-500';
     const statusText = p.status === 'active' ? 'Ativo' : 'Inativo';
+    const action = p.action || 'publish';
+    const actionText = action === 'deactivate' ? '⏸️ Desativar' :
+                       action === 'activate' ? '✅ Ativar' :
+                       action === 'update' ? '✏️ Atualizar' :
+                       '🚀 Publicar';
     return `
       <tr class="border-b border-zinc-100 text-xs hover:bg-zinc-50">
         <td class="p-3 font-medium text-zinc-900">${escapeHtml(p.name || '')}</td>
         <td class="p-3 font-mono text-right text-zinc-600">${escapeHtml(p.code || '')}</td>
         <td class="p-3 text-zinc-600">${escapeHtml(catName)}</td>
         <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${statusBadge}">${statusText}</span></td>
+        <td class="p-3 text-center"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700">${escapeHtml(actionText)}</span></td>
         <td class="p-3 text-center">
           <button type="button" data-aprovar-publicacao="${p.id}" class="px-3 py-1 text-xs font-bold text-white bg-emerald-600 rounded hover:bg-emerald-700 transition-colors">✅ Aprovar</button>
         </td>
@@ -1211,7 +1241,8 @@ function renderPrestadorSolicitacoes(): string {
               <th class="p-3 border-b border-zinc-200 text-left text-zinc-500 text-xs font-bold">Código</th>
               <th class="p-3 border-b border-zinc-200 text-left text-zinc-500 text-xs font-bold">Categoria</th>
               <th class="p-3 border-b border-zinc-200 text-center text-zinc-500 text-xs font-bold">Status</th>
-              <th class="p-3 border-b border-zinc-200 text-center text-zinc-500 text-xs font-bold">Ação</th>
+              <th class="p-3 border-b border-zinc-200 text-center text-zinc-500 text-xs font-bold">Solicitação</th>
+              <th class="p-3 border-b border-zinc-200 text-center text-zinc-500 text-xs font-bold">Aprovar</th>
               <th class="p-3 border-b border-zinc-200 text-center text-zinc-500 text-xs font-bold">Rejeitar</th>
             </tr>
           </thead>
@@ -1359,9 +1390,6 @@ function renderCatalogDataTable(): string {
         <td class="p-3 text-zinc-600">${cat.icon} ${escapeHtml(cat.name)}</td>
         <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-zinc-100 text-zinc-500'}">${statusLabel}</span></td>
         <td class="p-3"><button type="button" data-pm-edit="${p.id}" class="px-2 py-1 text-[10px] font-bold text-[#0a8754] border border-[#0a8754] rounded hover:bg-emerald-50">Editar</button></td>
-        <td class="p-3 text-center">
-          <button type="button" data-dt-toggle="${p.id}" disabled class="opacity-50 cursor-not-allowed font-bold text-zinc-400" title="Controle do prestador — solicite via 'Solicitar publicação'">${status === 'active' ? '⏸️' : '▶️'}</button>
-        </td>
       </tr>`;
   }).join('');
 
@@ -1706,6 +1734,108 @@ function renderCatalogView(filtered: { category: Category; product: Product }[])
       ${productsHtml}
       </div>
     </div>
+  `;
+}
+
+// 📜 Histórico de Publicação — renderiza tabela de solicitações/publicações
+function renderPublicationHistory(historyData: any[], profile: 'lojista' | 'prestador'): string {
+  const entries = historyData || [];
+  if (entries.length === 0) {
+    return `
+    <div class="bg-white rounded-xl shadow p-6">
+      <p class="text-zinc-500 text-sm mt-4">Nenhum registro de publicação encontrado.</p>
+    </div>
+    `;
+  }
+
+  // Lookup product name from catalog by product_id (fallback when API não envia nome)
+  const findProductName = (productId: string): string => {
+    try {
+      for (const cat of catalog.categories) {
+        const prod = cat.products.find((p: any) => p.id === productId);
+        if (prod) return prod.name;
+      }
+      return '';
+    } catch {
+      return '';
+    }
+  };
+
+  const formatDate = (dateStr: string | null | undefined): string => {
+    if (!dateStr) return '—';
+    try {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('pt-BR', { year: 'numeric', month: 'long', day: 'numeric' });
+    } catch {
+      return dateStr;
+    }
+  };
+
+  const rows = entries.map((r: any, index: number) => {
+    const productName = r.product_name || findProductName(r.product_id || '') || r.product_id || 'Produto';
+    const requestedBy = r.requested_by || '—';
+    const reviewedBy = r.reviewed_by || '—';
+    const status = r.status || 'pending';
+    const publishedAt = formatDate(r.published_at);
+    const requestedAt = formatDate(r.requested_at);
+    const publishNote = r.publish_note || r.note || '—';
+
+    const statusClass = status === 'published' ? 'bg-emerald-100 text-emerald-800' :
+                       status === 'approved' ? 'bg-emerald-50 text-emerald-700' :
+                       status === 'rejected' ? 'bg-red-100 text-red-800' :
+                       'bg-zinc-100 text-zinc-500';
+
+    const statusText = status === 'published' ? 'Publicado' :
+                       status === 'approved' ? 'Aprovado' :
+                       status === 'rejected' ? 'Rejeitado' :
+                       'Pendente';
+
+    const action = r.requested_action || 'publish';
+    const actionText = action === 'deactivate' ? '⏸️ Desativar' :
+                       action === 'activate' ? '✅ Ativar' :
+                       action === 'update' ? '✏️ Atualizar' :
+                       '🚀 Publicar';
+
+    return `
+      <tr class="border-b border-zinc-100 text-xs hover:bg-zinc-50">
+        <td class="p-3 font-medium text-zinc-900">${index + 1}</td>
+        <td class="p-3 font-medium text-zinc-900">${escapeHtml(productName)}</td>
+        <td class="p-3 text-zinc-600">${escapeHtml(requestedBy)}</td>
+        <td class="p-3 text-zinc-600">${escapeHtml(actionText)}</td>
+        <td class="p-3 text-zinc-600">${escapeHtml(reviewedBy)}</td>
+        <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${statusClass}">${escapeHtml(statusText)}</span></td>
+        <td class="p-3 text-zinc-500">${requestedAt}</td>
+        <td class="p-3 text-zinc-500">${publishedAt}</td>
+        <td class="p-3 text-zinc-500">${escapeHtml(publishNote)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  return `
+  <div class="bg-white rounded-xl shadow p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-bold text-zinc-900">📜 Histórico de Publicação</h2>
+      <p class="text-zinc-500 text-sm">${profile === 'lojista' ? 'Minhas solicitações' : 'Todas as solicitações'}</p>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border border-zinc-200 rounded">
+        <thead class="bg-zinc-50">
+          <tr>
+            <th class="p-3 border-b border-zinc-200 text-left text-zinc-500 text-xs font-bold">#</th>
+            <th class="p-3 border-b border-zinc-200 text-left text-zinc-500 text-xs font-bold">Produto</th>
+            <th class="p-3 border-b border-zinc-200 text-left text-zinc-500 text-xs font-bold">Solicitante</th>
+            <th class="p-3 border-b border-zinc-200 text-left text-zinc-500 text-xs font-bold">Solicitação</th>
+            <th class="p-3 border-b border-zinc-200 text-left text-zinc-500 text-xs font-bold">Revisor</th>
+            <th class="p-3 border-b border-zinc-200 text-center text-zinc-500 text-xs font-bold">Status</th>
+            <th class="p-3 border-b border-zinc-200 text-center text-zinc-500 text-xs font-bold">Solicitado em</th>
+            <th class="p-3 border-b border-zinc-200 text-center text-zinc-500 text-xs font-bold">Publicado em</th>
+            <th class="p-3 border-b border-zinc-200 text-left text-zinc-500 text-xs font-bold">Observação</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>
   `;
 }
 
@@ -2663,18 +2793,45 @@ function renderProductDrawer(): string {
 }
 
 
-function openProductModal(editId?: string | null) {
+async function openProductModal(editId?: string | null) {
   productModalOpen = true;
   productModalTab = 'geral';
   productModalEditingId = editId || null;
   if (editId) {
     const found = findProduct(editId);
     const p = found?.product;
-    productModalData = p ? { ...p, category_id: found?.category.id } : {};
+    const staticActive = p ? p.enabled !== false : false;
+    productModalData = p
+      ? { ...p, category_id: found?.category.id, requested_active: staticActive, currently_active: staticActive }
+      : {};
   } else {
-    productModalData = { name: '', code: '', category_id: catalog.categories[0]?.id || '', cost: 0, price: 0, price_max: 0, qty_on_hand: 0, track_stock: true, highlights: [], tags: [], image_url: '', status: 'active' };
+    productModalData = { name: '', code: '', category_id: catalog.categories[0]?.id || '', cost: 0, price: 0, price_max: 0, qty_on_hand: 0, track_stock: true, highlights: [], tags: [], image_url: '', status: 'draft' };
   }
   renderApp();
+
+  // O bundle do lojista é estático — busca o status real no Supabase.
+  if (!editId) return;
+  try {
+    const res = await fetch(`/api/admin/products/${encodeURIComponent(editId)}`, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+    if (!res.ok) return;
+    const live = await res.json();
+    // Ignora se o modal foi fechado/trocado durante o fetch
+    if (!productModalOpen || productModalEditingId !== editId) return;
+    const liveActive = live.status === 'active' && live.visible_to_client !== false;
+    productModalData.requested_active = liveActive;
+    productModalData.currently_active = liveActive;
+    // Atualiza só o toggle, sem re-renderizar (preserva o que o usuário já digitou)
+    const activeEl = document.getElementById('pm-active') as HTMLInputElement | null;
+    if (activeEl) {
+      activeEl.checked = liveActive;
+      const label = document.getElementById('pm-active-label');
+      if (label) label.textContent = liveActive ? 'Ativo' : 'Inativo';
+    }
+  } catch (err) {
+    console.warn('[ProductModal] Não foi possível obter o status atual:', err);
+  }
 }
 
 function closeProductModal() {
@@ -2696,10 +2853,25 @@ function renderProductModal(): string {
   let body = '';
   if (productModalTab === 'geral') {
     const catOpts = catalog.categories.map((c) => `<option value="${c.id}" ${d.category_id === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+    const activeNow = d.requested_active !== false;
     body = `
       ${field('Nome', `<input id="pm-name" type="text" value="${escapeHtml(d.name || '')}" class="${inputCls}" />`)}
       ${field('Código', `<input id="pm-code" type="text" value="${escapeHtml(d.code || '')}" class="${inputCls}" />`)}
       ${field('Categoria', `<select id="pm-category" class="${inputCls}">${catOpts}</select>`)}
+      ${isEdit ? `
+        <div class="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-zinc-900">Ativo na vitrine</p>
+              <p class="text-[11px] text-zinc-500 leading-snug">Ativar/desativar será enviado ao prestador para aprovação.</p>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer shrink-0">
+              <input id="pm-active" type="checkbox" class="w-4 h-4 accent-[#0a8754]" ${activeNow ? 'checked' : ''} />
+              <span id="pm-active-label" class="text-xs font-bold text-zinc-700">${activeNow ? 'Ativo' : 'Inativo'}</span>
+            </label>
+          </div>
+        </div>
+      ` : `<p class="text-[11px] text-zinc-500 leading-snug">Novo produto será enviado ao prestador para aprovação antes de aparecer na vitrine.</p>`}
     `;
   } else if (productModalTab === 'comercial') {
     body = `
@@ -2788,6 +2960,9 @@ function mapCsvRow(obj: Record<string, string>): Record<string, unknown> {
 }
 
 function attachEventListeners() {
+  // Carregar histórico apenas uma vez (não a cada render)
+  if (!historyLoadedOnce) loadPublicationHistory({ reRender: true });
+
   // DataTable (Vitrine lojista)
   const dtSearch = document.getElementById('dt-search') as HTMLInputElement | null;
   if (dtSearch) {
@@ -2922,6 +3097,10 @@ function attachEventListeners() {
       // Carrega solicitações ao entrar na aba do prestador
       if (perfil === 'prestador' && activeTab === 'solicitacoes') {
         loadSolicitacoesPendentes();
+      }
+      // Recarrega histórico e re-renderiza ao entrar na aba Histórico
+      if (activeTab === 'historico') {
+        loadPublicationHistory({ reRender: true });
       }
     });
   });
@@ -3145,18 +3324,6 @@ function attachEventListeners() {
     });
   }
 
-  // Botão Publicar — dispara regeneração do catálogo
-  const publishBtn = document.getElementById('publish-btn') as HTMLButtonElement | null;
-  if (publishBtn) {
-    publishBtn.addEventListener('click', () => {
-      if (dirtyProducts.size === 0) {
-        showToast('Nenhum produto editado para solicitar publicação.');
-        return;
-      }
-      openPublishConfirm();
-    });
-  }
-
   // Logout do modo lojista (limpa cookie no servidor)
   const logoutBtn = document.getElementById('logout-btn');
   if (logoutBtn) {
@@ -3319,8 +3486,8 @@ function attachEventListeners() {
   if (infoOverlay) infoOverlay.addEventListener('click', closeInfoModal);
 
   // Publish confirm modal
-  document.querySelectorAll<HTMLElement>('[data-close-publish-confirm]').forEach((el) => {
-    el.addEventListener('click', closePublishConfirm);
+  document.querySelectorAll<HTMLElement>('[data-close-operation-success]').forEach((el) => {
+    el.addEventListener('click', closeOperationSuccess);
   });
 
   // Product toggle confirm modal
@@ -3345,49 +3512,8 @@ function attachEventListeners() {
   const productToggleConfirmBtn = document.querySelector<HTMLButtonElement>('[data-product-toggle-confirm]');
   if (productToggleConfirmBtn) {
     productToggleConfirmBtn.addEventListener('click', () => {
-      showToast('Ativação/desativação de produto é controlada pelo prestador. Use "Solicitar publicação".');
+      showToast('Ativação/desativação de produto é controlada pelo prestador. Use a edição do produto.');
       closeProductToggleConfirm();
-    });
-  }
-
-  const publishConfirmBtn = document.querySelector<HTMLButtonElement>('[data-publish-confirm]');
-  if (publishConfirmBtn) {
-    publishConfirmBtn.addEventListener('click', async () => {
-      const publishBtn = document.getElementById('publish-btn') as HTMLButtonElement | null;
-      const originalHtml = publishBtn?.innerHTML || '🚀 Solicitar publicação';
-      if (publishBtn) {
-        publishBtn.disabled = true;
-        publishBtn.innerHTML = '⏳ Enviando solicitação...';
-      }
-      publishConfirmBtn.disabled = true;
-      publishConfirmBtn.innerHTML = '⏳ Enviando solicitação...';
-      try {
-        const productIds = Array.from(dirtyProducts);
-        if (productIds.length === 0) {
-          showToast('Nenhum produto para solicitar publicação.');
-          closePublishConfirm();
-          return;
-        }
-        const res = await fetch('/api/prestador/solicitar-publicacao', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ productIds }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.success === false) throw new Error(data.error || data.message || `HTTP ${res.status}`);
-        showToast(data.message || `Solicitação de publicação enviada para ${productIds.length} produto(s)!`);
-        dirtyProducts.clear();
-        closePublishConfirm();
-      } catch (err) {
-        showToast('Falha ao enviar solicitação de publicação.');
-      } finally {
-        if (publishBtn) {
-          publishBtn.disabled = false;
-          publishBtn.innerHTML = originalHtml;
-        }
-        publishConfirmBtn.disabled = false;
-        publishConfirmBtn.innerHTML = 'Solicitar publicação';
-      }
     });
   }
 
@@ -3396,8 +3522,8 @@ function attachEventListeners() {
     if (e.key === 'Escape' && infoModalOpen) {
       closeInfoModal();
     }
-    if (e.key === 'Escape' && publishConfirmOpen) {
-      closePublishConfirm();
+    if (e.key === 'Escape' && operationSuccess) {
+      closeOperationSuccess();
     }
     if (e.key === 'Escape' && productToggleConfirm) {
       closeProductToggleConfirm();
@@ -3488,6 +3614,14 @@ function attachEventListeners() {
   document.querySelectorAll<HTMLElement>('[data-pm-close], [data-pm-cancel]').forEach((el) => {
     el.addEventListener('click', closeProductModal);
   });
+  // Atualiza o rótulo do toggle "Ativo na vitrine" sem re-render
+  const pmActiveEl = document.getElementById('pm-active') as HTMLInputElement | null;
+  if (pmActiveEl) {
+    pmActiveEl.addEventListener('change', () => {
+      const label = document.getElementById('pm-active-label');
+      if (label) label.textContent = pmActiveEl.checked ? 'Ativo' : 'Inativo';
+    });
+  }
   // Salva os valores do formulário atual antes de trocar de aba
   const saveProductModalFields = () => {
     const g = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null)?.value;
@@ -3511,6 +3645,8 @@ function attachEventListeners() {
     if (document.getElementById('pm-tags')) {
       productModalData.tags = (g('pm-tags') || '').split(',').map((s) => s.trim()).filter(Boolean);
     }
+    const activeEl = document.getElementById('pm-active') as HTMLInputElement | null;
+    if (activeEl) productModalData.requested_active = activeEl.checked;
   };
 
   document.querySelectorAll<HTMLButtonElement>('[data-pm-tab]').forEach((btn) => {
@@ -3522,8 +3658,6 @@ function attachEventListeners() {
   });
 
   // Salva campos também ao clicar em Criar/Salvar
-  const pmSaveEarly = document.querySelector<HTMLButtonElement>('[data-pm-save]');
-  // (o handler real está abaixo, mas garantimos que os campos estão salvos)
   const pmSave = document.querySelector<HTMLButtonElement>('[data-pm-save]');
   if (pmSave) {
     pmSave.addEventListener('click', async () => {
@@ -3548,13 +3682,22 @@ function attachEventListeners() {
         image_url: get('pm-image') || d.image_url || null,
         highlights: (get('pm-highlights') ? get('pm-highlights').split(',').map((s) => s.trim()).filter(Boolean) : (d.highlights || [])),
         tags: (get('pm-tags') ? get('pm-tags').split(',').map((s) => s.trim()).filter(Boolean) : (d.tags || [])),
-        status: d.status || 'draft',
-        visible_to_client: d.visible_to_client !== undefined ? d.visible_to_client : false,
       };
       if (isNew) {
         // Gera ID único para o novo produto
         data.id = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `prod-${Date.now()}`;
       }
+
+      // Ação a solicitar ao prestador (status/visibilidade só mudam após aprovação)
+      const wantsActive = d.requested_active !== false;
+      const wasActive = d.currently_active !== false;
+      const requestedAction: 'publish' | 'activate' | 'deactivate' | 'update' = isNew
+        ? 'publish'
+        : wantsActive === wasActive
+          ? 'update'
+          : wantsActive
+            ? 'activate'
+            : 'deactivate';
 
       // Validação de campos obrigatórios
       if (!data.name || !data.name.trim()) {
@@ -3628,10 +3771,62 @@ function attachEventListeners() {
           }
         }
 
-        showToast(productModalEditingId ? 'Produto atualizado' : 'Produto criado');
-        // Marca produto como precisando de publicação (fluxo gerenciado)
-        dirtyProducts.add(productModalEditingId || data.id);
+        const targetId = productModalEditingId || data.id;
+
+        // Registra a intenção junto ao prestador (publicar/ativar/desativar/atualizar)
+        let requestOk = true;
+        try {
+          const reqRes = await fetch('/api/prestador/solicitar-publicacao', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ productId: targetId, action: requestedAction }),
+          });
+          const reqData = await reqRes.json().catch(() => ({}));
+          if (!reqRes.ok || reqData.success === false) {
+            throw new Error(reqData.error || reqData.message || `HTTP ${reqRes.status}`);
+          }
+        } catch (reqErr: any) {
+          requestOk = false;
+          console.error('[ProductModal] Falha ao solicitar aprovação:', reqErr?.message || reqErr);
+        }
+
         closeProductModal();
+
+        const actionCopy: Record<string, { subtitle: string; message: string }> = {
+          publish: {
+            subtitle: 'Publicação solicitada',
+            message: 'O produto foi cadastrado e enviado ao prestador. Ele aparecerá na vitrine após a aprovação.',
+          },
+          activate: {
+            subtitle: 'Ativação solicitada',
+            message: 'As alterações foram salvas. A ativação do produto foi enviada ao prestador para aprovação.',
+          },
+          deactivate: {
+            subtitle: 'Desativação solicitada',
+            message: 'As alterações foram salvas. A desativação do produto foi enviada ao prestador para aprovação.',
+          },
+          update: {
+            subtitle: 'Atualização enviada',
+            message: 'As alterações foram salvas e enviadas ao prestador para atualização do catálogo.',
+          },
+        };
+        const copy = actionCopy[requestedAction];
+
+        if (requestOk) {
+          openOperationSuccess({
+            tone: 'success',
+            title: isNew ? 'Produto criado!' : 'Produto atualizado!',
+            subtitle: copy.subtitle,
+            message: copy.message,
+          });
+        } else {
+          openOperationSuccess({
+            tone: 'warning',
+            title: isNew ? 'Produto criado' : 'Produto atualizado',
+            subtitle: 'Solicitação não enviada',
+            message: 'As alterações foram salvas, mas não foi possível avisar o prestador. Tente novamente pela edição do produto.',
+          });
+        }
       } catch (err: any) {
         console.error('[ProductModal] Erro ao salvar:', err?.message || err);
         showToast(`Erro ao salvar produto: ${err?.message || 'erro desconhecido'}`);

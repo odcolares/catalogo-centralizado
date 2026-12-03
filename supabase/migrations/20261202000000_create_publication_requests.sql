@@ -15,6 +15,13 @@ CREATE TABLE IF NOT EXISTS publication_requests (
     updated_at TIMESTAMPTZ DEFAULT now()
 );
 
+-- Colunas de controle de publicação (fluxo publicação-histórico)
+ALTER TABLE publication_requests
+    ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;
+
+ALTER TABLE publication_requests
+    ADD COLUMN IF NOT EXISTS publish_note TEXT;
+
 -- Índice para evitar múltiplas solicitações pendentes do mesmo produto
 CREATE UNIQUE INDEX IF NOT EXISTS idx_publication_requests_product_pending
     ON publication_requests(product_id)

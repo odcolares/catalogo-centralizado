@@ -717,32 +717,43 @@ app.post('/api/regenerate', requireAuth, async (req, res) => {
 app.post('/api/prestador/solicitar-publicacao', requireAuth, async (req, res) => {
   try {
     if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
-    const { productId, productIds } = req.body || {};
+    const { productId, productIds, action } = req.body || {};
 
     const ids = productId ? [productId] : (Array.isArray(productIds) ? productIds : []);
     if (ids.length === 0) return res.status(400).json({ error: 'Nenhum produto informado' });
+
+    const ALLOWED_ACTIONS = new Set(['publish', 'activate', 'deactivate', 'update']);
+    const requestedAction = ALLOWED_ACTIONS.has(String(action || '')) ? String(action) : 'publish';
 
     const user = req.sessionUser || 'lojista';
     const now = new Date().toISOString();
     const created = [];
 
     for (const id of ids) {
-      // Upsert: se já existe pendente para este produto, mantém; senão cria
+      // Upsert: se já existe pendente para este produto, mantém/ajusta a ação; senão cria
       const { data: existing } = await supabase
         .from('publication_requests')
-        .select('id, status')
+        .select('id, status, requested_action')
         .eq('product_id', id)
         .eq('status', 'pending')
         .maybeSingle();
 
       if (existing) {
-        created.push({ product_id: id, status: 'pending', note: 'Já estava pendente' });
+        // 'update' não sobrescreve uma ação explícita já pendente (activate/deactivate)
+        if (requestedAction !== 'update' && existing.requested_action !== requestedAction) {
+          const { error: updErr } = await supabase
+            .from('publication_requests')
+            .update({ requested_action: requestedAction, updated_at: now })
+            .eq('id', existing.id);
+          if (updErr) throw updErr;
+        }
+        created.push({ product_id: id, status: 'pending', requested_action: requestedAction, note: 'Já estava pendente' });
         continue;
       }
 
       const { data, error } = await supabase
         .from('publication_requests')
-        .insert([{ product_id: id, requested_by: user, status: 'pending', requested_at: now, created_at: now, updated_at: now }])
+        .insert([{ product_id: id, requested_by: user, status: 'pending', requested_action: requestedAction, requested_at: now, created_at: now, updated_at: now }])
         .select()
         .single();
       if (error) throw error;
@@ -778,6 +789,7 @@ app.get('/api/prestador/solicitacoes-pendentes', requireAuthPrestador, async (re
         reviewed_by,
         reviewed_at,
         note,
+        requested_action,
         products(id, code, name, category_id, status, visible_to_client, updated_at, categories(name))
       `)
       .eq('status', 'pending')
@@ -795,6 +807,7 @@ app.get('/api/prestador/solicitacoes-pendentes', requireAuthPrestador, async (re
       visible_to_client: r.products?.visible_to_client || false,
       requested_at: r.requested_at,
       requested_by: r.requested_by,
+      action: r.requested_action || 'publish',
       category_name: r.products?.categories?.name || r.products?.category_id || '',
     }));
 
@@ -805,7 +818,66 @@ app.get('/api/prestador/solicitacoes-pendentes', requireAuthPrestador, async (re
   }
 });
 
-// Aprova e publica um produto (chamado pelo prestador)
+// Histórico de solicitações de publicação
+// GET /api/publication-history?profile=lojista|prestador
+app.get('/api/publication-history', requireAuth, async (req, res) => {
+  try {
+    if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
+
+    const profile = (req.query.profile || '').toString().trim(); // 'lojista' | 'prestador'
+    const user = req.sessionUser || 'lojista';
+
+    let query = supabase
+      .from('publication_requests')
+      .select(`
+        id,
+        product_id,
+        requested_by,
+        reviewed_by,
+        status,
+        published_at,
+        publish_note,
+        note,
+        requested_action,
+        requested_at,
+        updated_at,
+        products(name, code)
+      `);
+
+    // Filtro por perfil
+    if (profile === 'lojista') {
+      query = query.eq('requested_by', user);
+    }
+    // Se profile for 'prestador' ou vazio, retorna todas (prestador vê tudo)
+
+    const { data, error } = await query.order('requested_at', { ascending: false });
+
+    if (error) throw error;
+
+    const historico = (data || []).map(r => ({
+      id: r.id,
+      product_id: r.product_id,
+      product_name: r.products?.name || '',
+      product_code: r.products?.code || '',
+      requested_by: r.requested_by,
+      reviewed_by: r.reviewed_by,
+      status: r.status,
+      published_at: r.published_at,
+      publish_note: r.publish_note,
+      note: r.note,
+      requested_action: r.requested_action || 'publish',
+      requested_at: r.requested_at,
+      updated_at: r.updated_at,
+    }));
+
+    return res.json({ success: true, historico, total: historico.length, profile });
+  } catch (err) {
+    console.error('[Publication] historico:', err.message);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+ // Aprova e publica um produto (chamado pelo prestador)
 app.post('/api/prestador/aprovar-publicacao', requireAuthPrestador, async (req, res) => {
   try {
     if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
@@ -815,20 +887,39 @@ app.post('/api/prestador/aprovar-publicacao', requireAuthPrestador, async (req, 
     const user = req.sessionUser || 'prestador';
     const now = new Date().toISOString();
 
+    // 0. Descobre a ação pedida pelo lojista (publish | activate | deactivate | update)
+    const { data: pendingReq, error: pendingErr } = await supabase
+      .from('publication_requests')
+      .select('id, requested_action')
+      .eq('product_id', productId)
+      .eq('status', 'pending')
+      .maybeSingle();
+    if (pendingErr) throw pendingErr;
+    const requestedAction = pendingReq?.requested_action || 'publish';
+
     // 1. Marcar solicitação como aprovada
     const { error: reqError } = await supabase
       .from('publication_requests')
-      .update({ status: 'approved', reviewed_by: user, reviewed_at: now, updated_at: now })
+      .update({ status: 'approved', reviewed_by: user, reviewed_at: now, published_at: now, updated_at: now })
       .eq('product_id', productId)
       .eq('status', 'pending');
     if (reqError) throw reqError;
 
-    // 2. Ativar produto no Supabase (visível ao cliente)
-    const { error: prodError } = await supabase
-      .from('products')
-      .update({ status: 'active', visible_to_client: true, updated_by: user, updated_at: now })
-      .eq('id', productId);
-    if (prodError) throw prodError;
+    // 2. Aplicar a ação solicitada no produto
+    if (requestedAction === 'deactivate') {
+      const { error: prodError } = await supabase
+        .from('products')
+        .update({ status: 'inactive', visible_to_client: false, updated_by: user, updated_at: now })
+        .eq('id', productId);
+      if (prodError) throw prodError;
+    } else if (requestedAction === 'activate' || requestedAction === 'publish') {
+      const { error: prodError } = await supabase
+        .from('products')
+        .update({ status: 'active', visible_to_client: true, updated_by: user, updated_at: now })
+        .eq('id', productId);
+      if (prodError) throw prodError;
+    }
+    // 'update' -> mantém status/visibilidade atuais; o conteúdo já foi gravado pelo lojista
 
     // 3. Executar geração + build + git push (mesmo fluxo do /api/regenerate)
     const result = await runGenerator();
@@ -849,8 +940,13 @@ app.post('/api/prestador/aprovar-publicacao', requireAuthPrestador, async (req, 
       console.error('[Aprovar] git push falhou:', gitErr.message);
     }
 
-    console.log('[Prestador] Produto aprovado e publicado:', productId);
-    return res.json({ success: true, message: 'Produto aprovado e publicado com sucesso!', total: result?.total });
+    const actionLabel = requestedAction === 'deactivate'
+      ? 'desativado'
+      : requestedAction === 'update'
+        ? 'atualizado'
+        : 'aprovado e publicado';
+    console.log('[Prestador] Produto aprovado:', productId, '| ação:', requestedAction);
+    return res.json({ success: true, message: `Produto ${actionLabel} com sucesso!`, action: requestedAction, total: result?.total });
   } catch (err) {
     console.error('[Prestador] aprovar-publicacao:', err.message);
     return res.status(500).json({ success: false, error: err.message });
@@ -861,15 +957,16 @@ app.post('/api/prestador/aprovar-publicacao', requireAuthPrestador, async (req, 
 app.post('/api/prestador/rejeitar-publicacao', requireAuthPrestador, async (req, res) => {
   try {
     if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
-    const { productId } = req.body || {};
+    const { productId, note, reason } = req.body || {};
     if (!productId) return res.status(400).json({ error: 'productId é obrigatório' });
 
     const user = req.sessionUser || 'prestador';
     const now = new Date().toISOString();
+    const publishNote = (note ?? reason ?? '').toString().trim() || null;
 
     const { error } = await supabase
       .from('publication_requests')
-      .update({ status: 'rejected', reviewed_by: user, reviewed_at: now, updated_at: now })
+      .update({ status: 'rejected', reviewed_by: user, reviewed_at: now, publish_note: publishNote, updated_at: now })
       .eq('product_id', productId)
       .eq('status', 'pending');
     if (error) throw error;
@@ -911,6 +1008,12 @@ function requireAuthPrestador(req, res, next) {
   if (!safeEqual(user, prestadorUser)) return res.status(403).json({ error: 'Apenas o prestador pode acessar este recurso' });
   req.sessionUser = user;
   next();
+}
+
+// Verifica se o usuário autenticado é o prestador (controla status/visibilidade direto)
+function isPrestadorUser(user) {
+  const prestadorUser = process.env.PRESTADOR_USER || parseEnvFile().PRESTADOR_USER || 'prestador';
+  return !!user && safeEqual(user, prestadorUser);
 }
 
 // GET /api/admin/products — lista paginada + filtros
@@ -987,6 +1090,11 @@ app.post('/api/admin/products', requireAuth, async (req, res) => {
     if (body.cost === undefined) body.cost = 0;
     if (body.price === undefined) body.price = 0;
     if (body.qty_on_hand === undefined) body.qty_on_hand = 0;
+    // Apenas o prestador define status/visibilidade; lojista cria como rascunho oculto
+    if (!isPrestadorUser(req.sessionUser)) {
+      body.status = 'draft';
+      body.visible_to_client = false;
+    }
     // Verifica se código já existe
     if (body.code) {
       const { data: existing } = await supabase
@@ -1032,6 +1140,12 @@ app.put('/api/admin/products/:id', requireAuth, async (req, res) => {
   try {
     if (!supabaseEnabled || !supabase) return res.status(503).json({ error: 'Supabase não configurado' });
     const updates = { ...req.body, updated_by: req.sessionUser, updated_at: new Date().toISOString() };
+    // Apenas o prestador altera status/visibilidade diretamente.
+    // O lojista solicita ativação/desativação via /api/prestador/solicitar-publicacao.
+    if (!isPrestadorUser(req.sessionUser)) {
+      delete updates.status;
+      delete updates.visible_to_client;
+    }
     // Validação: produtos ativos+visíveis precisam de price>0, highlights e tags preenchidos
     const publishableFields = updates.status === 'active' && updates.visible_to_client !== false;
     const missing = [];

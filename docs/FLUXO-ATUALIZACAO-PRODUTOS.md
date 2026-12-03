@@ -8,16 +8,16 @@ Este documento descreve o fluxo de atualização de produtos no catálogo centra
 
 O catálogo do cliente é gerado a partir do Supabase via `generator.cjs` e salvo em `catalog-public.json`. Este arquivo é **embutido no bundle do Vite** durante o `vite build` e servido ao cliente estaticamente.
 
-**Princípio do novo modelo:** o lojista cadastra/edita produtos e pode solicitar publicação, mas **não controla mais o toggle ativo/inativo**. A ativação/desativação no catálogo público é feita exclusivamente pelo prestador.
+**Princípio do novo modelo:** o lojista cadastra/edita produtos e salva o conteúdo (que é gravado imediatamente no Supabase). O salvamento também registra uma **solicitação de publicação** com a ação desejada (`publish`, `activate`, `deactivate` ou `update`). O lojista **não controla diretamente** `status`/`visible_to_client`: ativar ou desativar só vale depois da aprovação do prestador.
 
 O fluxo envolve:
 
-1. **Lojista** cadastra/edita produtos no painel → dados vão para o Supabase
-2. **Lojista** clica em **🚀 Solicitar publicação** → dispara `POST /api/regenerate` no servidor Render
-3. **Prestador** recebe a demanda, ajusta `status`/`visible_to_client` no Supabase se necessário
-4. O endpoint `POST /api/regenerate` roda o `generator.cjs`, gera novo `catalog-public.json`, faz **build**, **git add/commit/push** para o GitHub
-5. O Render faz **auto-deploy** e incorpora o novo JSON no bundle do cliente
-6. **Prestador avisa** o lojista que a publicação foi concluída
+1. **Lojista** cadastra/edita o produto no painel e clica em **Salvar** → conteúdo vai para o Supabase
+2. O sistema grava/atualiza a solicitação pendente em `publication_requests` com a `requested_action`
+3. **Lojista** recebe um popup de confirmação informando que a solicitação foi enviada ao prestador
+4. **Prestador** vê a solicitação no painel (com a ação pedida) e **aprova** ou **rejeita**
+5. Ao aprovar, o backend aplica a ação no produto e roda `generator.cjs`, **build** e **git add/commit/push**
+6. O Render faz **auto-deploy** e incorpora o novo JSON no bundle do cliente
 7. O cliente acessa o app e **atualiza a página** (`Ctrl+F5`) para ver os produtos
 
 > **Importante:** o `prebuild` (`node generator.cjs`) foi removido do `package.json` para evitar erro de "Supabase indisponível" durante o build no Render. A etapa de commit/push do `catalog-public.json` é feita **automaticamente** pelo endpoint `/api/regenerate` (não precisa ser feita manualmente).
@@ -33,29 +33,29 @@ O fluxo envolve:
    - `LOJISTA_USER=lojista@demo`
    - `LOJISTA_PASS=Demo@123`
 3. Ações disponíveis:
-   - Cadastrar novo produto com `price > 0`, `status = active`, `visible_to_client = true`
+   - Cadastrar novo produto (o backend cria como rascunho oculto e a publicação é solicitada)
    - Editar nome, preço, custo, imagem, highlights e tags
-   - Clicar em **🚀 Solicitar publicação** para enviar a demanda ao prestador
-   - **Não é mais possível** ativar/desativar produtos via botão na tabela (controle do prestador)
+   - No modal de edição, usar o toggle **Ativo na vitrine** para pedir ativação/desativação (sujeito à aprovação)
+   - Ao salvar, a solicitação é registrada automaticamente: **Publicar** (novo), **Ativar**, **Desativar** ou **Atualizar** (somente conteúdo)
+   - **Não existe mais** o botão "Solicitar publicação" no cabeçalho: a solicitação nasce do salvamento
 
-### Passo 2: Prestador recebe a demanda de publicação
+### Passo 2: Prestador recebe e revisa a solicitação
 
-O lojista clica em **Solicitar publicação** e o sistema dispara `POST /api/regenerate`. O prestador:
+Ao salvar, o sistema cria/atualiza uma linha `pending` em `publication_requests` (campo `requested_action`). O prestador:
 
-1. Recebe a notificação/demanda (painel de operações, e-mail ou chamado)
-2. Acessa o Supabase (ou usa o próprio endpoint `PUT /api/admin/products/:id` com credenciais de prestador)
-3. Ajusta `status` e `visible_to_client` conforme necessário para os produtos solicitados
-4. Confirma que os campos obrigatórios estão preenchidos para produtos ativos: `price > 0`, `highlights[]` não vazio, `tags[]` não vazio
+1. Abre a aba **Solicitações** no painel e vê a ação pedida (Publicar/Ativar/Desativar/Atualizar)
+2. Confere os dados do produto
+3. **Aprova** ou **Rejeita** a solicitação
 
-### Passo 3: Endpoint `/api/regenerate` gera e publica o `catalog-public.json`
+### Passo 3: Aprovação aplica a ação e publica o `catalog-public.json`
 
-1. O endpoint `POST /api/regenerate` no servidor Render é executado
-2. O endpoint roda o `generator.cjs` que:
-   - Conecta no Supabase usando `SUPABASE_SERVICE_ROLE_KEY`
-   - Gera o novo `catalog-public.json` com todos os produtos ativos + visíveis
-   - Salva no diretório do servidor
-3. Executa `npm run build` para atualizar o bundle do cliente
-4. Executa **git add/commit/push** do `catalog-public.json` para o `master` no GitHub (usando `GITHUB_TOKEN` configurado nos env vars do Render)
+1. `POST /api/prestador/aprovar-publicacao` marca a solicitação como `approved`
+2. O backend aplica a ação solicitada:
+   - `publish` / `activate` → `status = active`, `visible_to_client = true`
+   - `deactivate` → `status = inactive`, `visible_to_client = false`
+   - `update` → mantém `status`/`visible_to_client` atuais (só o conteúdo muda)
+3. Roda o `generator.cjs`, que gera o novo `catalog-public.json`
+4. Executa `npm run build` e **git add/commit/push** do `catalog-public.json` para o `master`
 5. O push dispara o **auto-deploy** do Render
 
 ### Passo 4: Render auto-deploy
@@ -82,15 +82,13 @@ O cliente deve fazer refresh completo para ver os novos produtos:
 
 ```mermaid
 flowchart TD
-    A[Lojista cadastra/edita produto no painel] -->|Dados para Supabase| B[Supabase]
-    B -->|Produto criado/atualizado| C[Lojista clica em 🚀 Solicitar publicação]
-    C -->|POST /api/regenerate| D[Recebe demanda do prestador]
-    D -->|Prestador ajusta status/visible_to_client no Supabase| E[generator.cjs roda no servidor]
-    E -->|Gera novo catalog-public.json + git push| F[GitHub master]
-    F -->|autoDeploy no Render| G[Render deploy]
-    G -->|vite build incorpora JSON| H[main.js com novo catálogo]
-    H -->|Prestador avisa lojista| I[Cliente atualiza página + Ctrl+F5]
-    I -->|Cliente vê produtos novos ✅| J[Fim]
+    A[Lojista edita/cria produto e salva] -->|Conteúdo + requested_action| B[Supabase: products + publication_requests]
+    B -->|Solicitação pendente| C[Prestador abre aba Solicitações]
+    C -->|Aprovar| D[Aplica ação: publicar/ativar/desativar/atualizar]
+    D -->|generator.cjs + build + git push| E[catalog-public.json no master]
+    E -->|autoDeploy no Render| F[Render deploy]
+    F -->|vite build incorpora JSON| G[main.js com novo catálogo]
+    G -->|Cliente atualiza página + Ctrl+F5| H[Cliente vê mudanças ✅]
 ```
 
 ---
@@ -99,7 +97,8 @@ flowchart TD
 
 Após o prestador executar o fluxo completo, verifique:
 
-- [ ] Endpoint `POST /api/regenerate` respondeu com sucesso
+- [ ] Solicitação registrada em `publication_requests` (`requested_action`)
+- [ ] Endpoint `POST /api/prestador/aprovar-publicacao` respondeu com sucesso
 - [ ] Git push concluído no GitHub (commit visível na branch `master`)
 - [ ] Deploy concluído no Render (status: "Deployed successfully")
 - [ ] `main.js` tem hash diferente (indicando novo build)
@@ -153,6 +152,11 @@ echo "✅ Teste de fluxo concluído"
 | Endpoint | Descrição |
 |----------|-----------|
 | `GET /api/catalog-public` | Retorna o catálogo público (JSON) — **principal para teste** |
+| `POST /api/prestador/solicitar-publicacao` | Registra a intenção do lojista (`action`: publish/activate/deactivate/update) |
+| `GET /api/prestador/solicitacoes-pendentes` | Lista solicitações pendentes com a ação pedida |
+| `POST /api/prestador/aprovar-publicacao` | Aplica a ação e dispara regeneração/build/git push |
+| `POST /api/prestador/rejeitar-publicacao` | Rejeita a solicitação (aceita `note`/`reason`) |
+| `GET /api/publication-history?profile=lojista\|prestador` | Histórico de solicitações |
 | `POST /api/regenerate` | Regenera o catálogo e faz git push (requer autenticação `requireAuth`) |
 | `GET /health` | Health check do serviço |
 
@@ -188,13 +192,14 @@ echo "✅ Teste de fluxo concluído"
 
 ## 7. Boas Práticas
 
-1. **Lojista nunca deve tentar ativar/desativar direto na tabela** — o controle é do prestador via Supabase
-2. **Sempre comunicar o lojista após a publicação** — o cliente só vê mudanças após refresh
-3. **Cliente sempre atualizar a página** — usar `Ctrl+F5` / `Cmd+Shift+R`
-4. **Manter a branch `master` sincronizada** — toda alteração de catálogo entra via push no `master`
-5. **Verificar o deploy no Render** — confirmar que o deploy terminou antes de avisar o lojista
-6. **Serviço suspenso não recebe auto-deploy** — se o Render retornar `403 Service Suspended`, dessuspenda o serviço e dispare um deploy manual antes de testar
-7. **GITHUB_TOKEN deve ter permissão `repo`** — necessário para o git push automático no `/api/regenerate`
+1. **Lojista nunca altera `status`/`visible_to_client` diretamente** — o backend ignora esses campos no `POST/PUT /api/admin/products` para não-prestadores; a mudança exige aprovação
+2. **A solicitação nasce do salvamento** — não há mais botão "Solicitar publicação" no cabeçalho; cada edição registra a ação desejada
+3. **Sempre comunicar o lojista após a publicação** — o cliente só vê mudanças após refresh
+4. **Cliente sempre atualizar a página** — usar `Ctrl+F5` / `Cmd+Shift+R`
+5. **Manter a branch `master` sincronizada** — toda alteração de catálogo entra via push no `master`
+6. **Verificar o deploy no Render** — confirmar que o deploy terminou antes de avisar o lojista
+7. **Serviço suspenso não recebe auto-deploy** — se o Render retornar `403 Service Suspended`, dessuspenda o serviço e dispare um deploy manual antes de testar
+8. **GITHUB_TOKEN deve ter permissão `repo`** — necessário para o git push automático no `/api/regenerate`
 
 ---
 
@@ -207,3 +212,4 @@ echo "✅ Teste de fluxo concluído"
 | 2026-11-30 | 1.2 | Etapa crítica de commit/push documentada |
 | 2026-12-01 | 1.3 | `process.env` no Render, preservação do catálogo no startup e script de testes corrigido |
 | 2026-12-01 | 1.4 | Fluxo gerenciado: lojista solicita, prestador publica; toggle desabilitado no frontend; git push automático no backend |
+| 2026-12-02 | 1.5 | Solicitação nasce do salvamento (sem botão no cabeçalho); toggle "Ativo na vitrine" na edição; `requested_action` (publish/activate/deactivate/update); popup de confirmação; aprovação aplica a ação |
