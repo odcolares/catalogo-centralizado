@@ -738,22 +738,6 @@
       "icon": "🔊",
       "products": [
         {
-          "id": "caixa-100w",
-          "code": "R71 EL-1132",
-          "name": "Caixa 100W Bluetooth Portátil",
-          "price": 219.9,
-          "highlights": [
-            "Alta potência",
-            "Festas/externo",
-            "Bluetooth"
-          ],
-          "tags": [
-            "premium",
-            "caixa-som"
-          ],
-          "enabled": false
-        },
-        {
           "id": "tvbox-tomate",
           "code": "MCD-121",
           "name": "Smart TV Box Tomate Android 4K",
@@ -919,6 +903,22 @@
             "premium",
             "caixa-som",
             "kit"
+          ],
+          "enabled": true
+        },
+        {
+          "id": "caixa-100w",
+          "code": "R71 EL-1132",
+          "name": "Caixa 100W Bluetooth Portátil",
+          "price": 219.9,
+          "highlights": [
+            "Alta potência",
+            "Festas/externo",
+            "Bluetooth"
+          ],
+          "tags": [
+            "premium",
+            "caixa-som"
           ],
           "enabled": true
         },
