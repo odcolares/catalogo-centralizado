@@ -3737,7 +3737,7 @@ function attachEventListeners() {
               price_max: data.price_max,
               highlights: data.highlights || [],
               tags: data.tags || [],
-              enabled: true,
+              enabled: resData.status === 'active' && resData.visible_to_client !== false,
               image: data.image_url || undefined,
             };
             cat.products.unshift(newProduct);
