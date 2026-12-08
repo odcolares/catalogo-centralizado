@@ -218,6 +218,20 @@
           "highlights": [],
           "tags": [],
           "enabled": false
+        },
+        {
+          "id": "wb-1796697665825-ssptck",
+          "code": "TEST-WB-E2E",
+          "name": "Produto E2E Sync",
+          "price": 59.9,
+          "highlights": [
+            "Produto teste e2e"
+          ],
+          "tags": [
+            "e2e",
+            "sync"
+          ],
+          "enabled": false
         }
       ]
     },
@@ -1782,6 +1796,23 @@
           "enabled": false
         },
         {
+          "id": "otg-light-sd",
+          "code": "C47 PEI-CT09",
+          "name": "Adaptador OTG Lightning para Micro SD",
+          "price": 39.9,
+          "highlights": [
+            "Lê cartão SD no iPhone",
+            "OTG",
+            "Lightning"
+          ],
+          "tags": [
+            "entrada",
+            "otg",
+            "adaptador"
+          ],
+          "enabled": false
+        },
+        {
           "id": "hub-c-3.0-4p",
           "code": "C125 NCB-507",
           "name": "Hub USB Type-C 3.0 Extensor 4 Portas LED",
@@ -1837,23 +1868,6 @@
           ],
           "image": "images/hub-c-6em1.jpg",
           "enabled": true
-        },
-        {
-          "id": "otg-light-sd",
-          "code": "C47 PEI-CT09",
-          "name": "Adaptador OTG Lightning para Micro SD",
-          "price": 39.9,
-          "highlights": [
-            "Lê cartão SD no iPhone",
-            "OTG",
-            "Lightning"
-          ],
-          "tags": [
-            "entrada",
-            "otg",
-            "adaptador"
-          ],
-          "enabled": false
         },
         {
           "id": "sd-4gb",
